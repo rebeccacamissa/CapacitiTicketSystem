@@ -141,14 +141,14 @@ async function loadNextStep() {
         ${n.tip ? `<p class="mt-1 text-sm text-white/70">${esc(t(n.tip))}</p>` : ''}
         ${n.evidenceKind ? `<a href="/profile#portfolio-sharing" class="btn btn-ghost btn-sm mt-3">${icon('paperclip', 'h-4 w-4')}${t('Upload evidence')}</a>` : ''}`
       : `<p class="mt-3 text-lg font-semibold">${t('Every exit criterion for {stage} is evidenced', { stage: esc(t(st.label)) })}</p>
-        <p class="mt-1 text-sm text-white/70">${t('Your facilitator can now review you for {next}.', { next: esc(t(st.next?.label || '')) })}</p>`}
+        <p class="mt-1 text-sm text-white/70">${t('Your coach can now review you for {next}.', { next: esc(t(st.next?.label || '')) })}</p>`}
     ${progressNote ? `<p class="mt-3 text-xs ${st.overdue ? 'text-warn' : 'text-white/50'}">${st.overdue ? `${icon('clock', 'h-3.5 w-3.5 inline')} ` : ''}${progressNote}</p>` : ''}
     ${rm.allComplete ? '' : `<div class="mt-4 border-t border-white/10 pt-4">
       ${request
-        ? `<p class="flex items-center gap-2 text-sm text-ok">${icon('checkCircle', 'h-4 w-4')}${t('Review requested {when}. Your facilitator has been notified.', { when: fmtRelative(request.createdAt) })}</p>`
+        ? `<p class="flex items-center gap-2 text-sm text-ok">${icon('checkCircle', 'h-4 w-4')}${t('Review requested {when}. Your coach has been notified.', { when: fmtRelative(request.createdAt) })}</p>`
         : `<form id="review-form" class="flex flex-wrap items-end gap-2">
             <div class="min-w-[12rem] flex-1"><label for="review-note" class="field-label">${t('Think you are ready for the next stage?')}</label>
-              <input id="review-note" name="note" maxlength="500" class="field" placeholder="${t('Optional note for your facilitator')}"></div>
+              <input id="review-note" name="note" maxlength="500" class="field" placeholder="${t('Optional note for your coach')}"></div>
             <button class="btn btn-primary">${icon('flag', 'h-4 w-4')}${t('Request stage review')}</button>
           </form>`}
     </div>`}`;
@@ -158,13 +158,13 @@ async function loadNextStep() {
     btn.disabled = true;
     try {
       await api('/stages/me/review', { method: 'POST', body: { note: e.target.note.value.trim() || undefined } });
-      toast(t('Review requested. Your facilitator has been notified.'), 'success');
+      toast(t('Review requested. Your coach has been notified.'), 'success');
       loadNextStep();
     } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
   });
 }
 
-// ---- Interview invitations from recruiters -----------------------------------------
+// ---- Interview invitations (arranged by the Placement Specialist) -----------------------------------------
 const IV_BADGE = { pending: 'bg-warn/15 text-warn', accepted: 'bg-ok/15 text-ok', declined: 'bg-white/10 text-white/60', withdrawn: 'bg-white/10 text-white/50' };
 async function loadInterviews() {
   const { interviews } = await api('/career/interviews');
@@ -173,16 +173,16 @@ async function loadInterviews() {
     <li class="rounded-2xl border ${i.status === 'pending' ? 'border-salmon/40 bg-salmon/[0.07]' : 'border-white/10 bg-white/[0.03]'} p-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0"><p class="font-semibold">${esc(i.roleTitle)} · ${esc(i.company)}</p>
-          <p class="text-xs text-white/55">${t('From {name}', { name: esc(i.recruiterName) })} · ${esc(t(i.mode))}${i.proposedAt ? ` · ${esc(i.proposedAt.replace('T', ' '))}` : ''}</p></div>
+          <p class="text-xs text-white/55">${t('Arranged by {name}', { name: esc(i.specialistName) })} · ${esc(t(i.mode))}${i.proposedAt ? ` · ${esc(i.proposedAt.replace('T', ' '))}` : ''}</p></div>
         <span class="badge ${IV_BADGE[i.status]}">${esc(t(i.status))}</span>
       </div>
       ${i.message ? `<p class="mt-2 text-sm text-white/75" translate="no">${esc(i.message)}</p>` : ''}
       ${i.status === 'pending' ? `<form class="mt-3 flex flex-wrap items-end gap-2" data-iv="${i.id}">
-          <div class="min-w-[10rem] flex-1"><label class="sr-only" for="iv-note-${i.id}">${t('Note to the recruiter')}</label><input id="iv-note-${i.id}" name="note" maxlength="500" class="field !py-1.5 text-sm" placeholder="${t('Optional note to the recruiter')}"></div>
+          <div class="min-w-[10rem] flex-1"><label class="sr-only" for="iv-note-${i.id}">${t('Note to the placement team')}</label><input id="iv-note-${i.id}" name="note" maxlength="500" class="field !py-1.5 text-sm" placeholder="${t('Optional note to the placement team')}"></div>
           <button class="btn btn-primary btn-sm" data-accept="1">${t('Accept')}</button><button class="btn btn-ghost btn-sm" data-accept="0">${t('Decline')}</button>
         </form>` : i.candidateNote ? `<p class="mt-2 text-xs text-white/50">${t('Your note')}: <span translate="no">${esc(i.candidateNote)}</span></p>` : ''}
     </li>`).join('')
-    : `<li class="rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-white/55">${t('No interview invitations yet. Share your portfolio so recruiters can find you.')}</li>`;
+    : `<li class="rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-white/55">${t('No interview invitations yet. Once you are Work Ready, your Placement Specialist arranges interviews with host companies.')}</li>`;
 }
 document.getElementById('iv-list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-accept]');
@@ -192,14 +192,14 @@ document.getElementById('iv-list').addEventListener('click', async (e) => {
   form.querySelectorAll('button').forEach((x) => { x.disabled = true; });
   try {
     await api(`/career/interviews/${form.dataset.iv}/respond`, { method: 'POST', body: { accept: b.dataset.accept === '1', note: form.note.value.trim() || undefined } });
-    toast(b.dataset.accept === '1' ? t('Interview accepted. The recruiter has been told.') : t('Invitation declined.'), 'success');
+    toast(b.dataset.accept === '1' ? t('Interview accepted. The placement team has been told.') : t('Invitation declined.'), 'success');
     loadInterviews();
   } catch (err) { toast(err.message, 'error'); form.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
 });
 
 const KIND_LABEL ={ cv: 'CV files', project: 'Project files', certificate: 'Certificates' };
 async function loadPortfolioCards() {
-  const [{ portfolio }, { files }] = await Promise.all([api('/recruiter/me'), api('/portfolio/files')]);
+  const [{ portfolio }, { files }] = await Promise.all([api('/talent/me'), api('/portfolio/files')]);
   const st = rm?.stage;
   const count = (k) => files.filter((f) => f.kind === k).length;
   const card = (ic, title, body) => `<article class="glass glow-ring flex flex-col p-5"><div class="flex items-center gap-2 text-xs font-semibold tracking-wider text-white/55 uppercase"><span class="text-salmon-50">${icon(ic, 'h-4 w-4')}</span>${title}</div>${body}</article>`;
@@ -209,15 +209,15 @@ async function loadPortfolioCards() {
       ${rm.readyForReview ? `<span class="badge mt-3 self-start bg-ok/15 text-ok">${icon('checkCircle', 'h-3.5 w-3.5')}${t('Ready for review')}</span>` : ''}
       ${st.lastDecision
         ? `<p class="mt-3 text-xs text-white/60">${t('Last decision by {name}, {when}', { name: esc(st.lastDecision.by), when: fmtRelative(st.lastDecision.at) })}</p>`
-        : `<p class="mt-3 text-xs text-white/50">${t('Your facilitator approves each stage, one step at a time.')}</p>`}` : ''),
+        : `<p class="mt-3 text-xs text-white/50">${t('Your coaches approve each stage, one step at a time.')}</p>`}` : ''),
     card('folder', t('Portfolio items'), `<p class="mt-3 font-display text-2xl font-semibold tabular-nums">${portfolio.projects.length + files.length}</p>
       <ul class="mt-2 flex flex-wrap gap-1.5 text-xs">
         <li class="chip">${t('Project links')}: ${portfolio.projects.length}</li>${Object.keys(KIND_LABEL).map((k) => `<li class="chip">${t(KIND_LABEL[k])}: ${count(k)}</li>`).join('')}
       </ul>
-      ${count('cv') ? '' : `<p class="mt-3 text-xs text-white/55">${t('Upload your CV so recruiters and your facilitator can see it.')}</p>`}`),
-    card(portfolio.isPublished ? 'eye' : 'lock', t('Recruiter visibility'), `<p class="mt-3 font-display text-2xl font-semibold ${portfolio.isPublished ? 'text-ok' : ''}">${portfolio.isPublished ? t('Visible to recruiters') : t('Private')}</p>
-      <p class="mt-1 text-xs text-white/55">${portfolio.isPublished ? t('Recruiters can see your shared profile, projects and files.') : t('Only you and the programme team can see your portfolio.')}</p>
-      <a href="/profile#portfolio-sharing" class="btn btn-ghost btn-sm mt-auto self-start pt-2">${portfolio.isPublished ? t('Change sharing') : t('Share with recruiters')}</a>`),
+      ${count('cv') ? '' : `<p class="mt-3 text-xs text-white/55">${t('Upload your CV so your coaches and the placement team can see it.')}</p>`}`),
+    card(portfolio.isPublished ? 'eye' : 'lock', t('Employer visibility'), `<p class="mt-3 font-display text-2xl font-semibold ${portfolio.isPublished ? 'text-ok' : ''}">${portfolio.isPublished ? t('Visible to employers') : t('Private')}</p>
+      <p class="mt-1 text-xs text-white/55">${portfolio.isPublished ? t('Host companies can see your profile, projects and files while you are Work Ready.') : t('Only you and the programme team can see your portfolio.')}</p>
+      <a href="/profile#portfolio-sharing" class="btn btn-ghost btn-sm mt-auto self-start pt-2">${portfolio.isPublished ? t('Change sharing') : t('Make visible to employers')}</a>`),
   ].join('');
 }
 

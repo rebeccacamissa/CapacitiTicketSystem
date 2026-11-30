@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stage decisions · CAPACITI Support</title>
+  <title>Stage decisions · CAPACITI Journey Tracker</title>
   <link rel="icon" href="/assets/logo-mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,11 +11,11 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <main id="main" class="opacity-0 space-y-6" data-title="Stage decisions" data-subtitle="Official programme stages" data-easy="Choose a candidate, check their evidence, choose the next stage and write why. Stages move one step at a time. Every decision is saved in the audit trail below.">
-    <section class="card" aria-labelledby="inbox-title">
+  <main id="main" class="opacity-0 space-y-6" data-title="Stage decisions" data-subtitle="Official programme stages" data-easy="Choose a candidate, check their evidence and sign-offs, choose the next stage and write why. Stages move one step at a time. Work Ready needs a technical sign-off from the Tech Champ and a professional sign-off from the Talent Development Coach. Every decision is saved in the audit trail below.">
+    <section id="inbox-card" class="card" aria-labelledby="inbox-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div><h2 id="inbox-title" class="text-lg">Approval inbox</h2>
-          <p class="text-sm text-white/55">Candidates with every exit criterion evidenced, or who asked for a review. Approve several at once with one shared note.</p></div>
+          <p class="text-sm text-white/55">Candidates you can approve whose exit criteria are evidenced, or who asked for a review. Work Ready only appears once both sign-offs are in. Approve several at once with one shared note.</p></div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="inbox-all" class="h-4 w-4 accent-salmon">Select all</label>
       </div>
       <ul id="inbox" class="mt-4 grid gap-2 md:grid-cols-2" aria-live="polite"></ul>
@@ -28,8 +28,16 @@
     </section>
 
     <section id="placements" class="card scroll-mt-28" aria-labelledby="pl-title">
-      <h2 id="pl-title" class="text-lg">Placements to confirm</h2>
-      <p class="text-sm text-white/55">A recruiter reported a hire. Confirming records an official stage decision to Placed (the candidate must be Work Ready).</p>
+      <h2 id="pl-title" class="text-lg">Placements</h2>
+      <p class="text-sm text-white/55">Placement Specialists record a placement once a Work Ready candidate is hired. Recording it moves the candidate to Placed and is saved in the audit trail.</p>
+      <form id="pl-form" class="mt-4 hidden grid gap-3 sm:grid-cols-2" novalidate>
+        <div class="sm:col-span-2"><label for="pl-candidate" class="field-label">Work Ready candidate</label><select id="pl-candidate" name="candidate" class="field" required></select></div>
+        <div><label for="pl-company" class="field-label">Host company</label><input id="pl-company" name="company" maxlength="120" required class="field"><p class="field-error" data-error-for="company"></p></div>
+        <div><label for="pl-role" class="field-label">Role</label><input id="pl-role" name="roleTitle" maxlength="120" required class="field"><p class="field-error" data-error-for="roleTitle"></p></div>
+        <div><label for="pl-start" class="field-label">Start date <span class="font-normal text-white/50">(optional)</span></label><input id="pl-start" name="startDate" type="date" class="field"></div>
+        <div><label for="pl-note" class="field-label">Note <span class="font-normal text-white/50">(optional)</span></label><input id="pl-note" name="note" maxlength="500" class="field"></div>
+        <div class="flex justify-end sm:col-span-2"><button class="btn btn-primary btn-shine" id="pl-submit">Record placement</button></div>
+      </form>
       <ul id="pl-list" class="mt-4 space-y-2" aria-live="polite"></ul>
     </section>
 
@@ -37,10 +45,17 @@
       <section class="card xl:col-span-2" aria-labelledby="approve-title">
         <h2 id="approve-title" class="text-lg">Stage approval</h2>
         <p class="mt-1 text-sm text-white/55">Stages move forward one step at a time: Enrolled, In Training, Work Ready, Placed, Completed. <span id="back-rule"></span></p>
+        <div class="mt-4"><label for="sd-candidate" class="field-label">Candidate</label><select id="sd-candidate" class="field"></select></div>
+        <div id="sd-current" class="mt-4" aria-live="polite"></div>
+        <div id="sd-signoff" class="mt-4" aria-live="polite"></div>
+        <p id="sd-readonly" class="mt-4 hidden rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/65"></p>
         <form id="decide" class="mt-4 space-y-4" novalidate>
-          <div><label for="sd-candidate" class="field-label">Candidate</label><select id="sd-candidate" name="candidate" class="field" required></select></div>
-          <div id="sd-current" aria-live="polite"></div>
-          <div><label for="sd-stage" class="field-label">Proposed stage</label><select id="sd-stage" name="toStage" class="field" required></select><p class="field-error" data-error-for="toStage"></p></div>
+          <div><label for="sd-stage" class="field-label">Proposed stage</label><select id="sd-stage" name="toStage" class="field" required></select><p class="field-error" data-error-for="toStage"></p>
+            <p id="sd-stage-help" class="mt-1 text-xs text-white/55"></p></div>
+          <label id="sd-override-wrap" class="hidden flex items-start gap-3 rounded-2xl border border-warn/40 bg-warn/[0.08] p-3 text-sm">
+            <input type="checkbox" name="override" class="mt-1 h-4 w-4 accent-salmon">
+            <span><strong>Emergency override</strong><span class="mt-1 block text-xs text-white/65">Approve Work Ready without both sign-offs. Use only in an emergency. It is flagged in the audit trail, and you must explain why below.</span></span>
+          </label>
           <div><label for="sd-reason" class="field-label">Reason for this decision</label>
             <textarea id="sd-reason" name="reason" rows="3" maxlength="1000" required class="field" data-voice placeholder="e.g. All assessments passed with 85% attendance; capstone submitted."></textarea>
             <p class="field-error" data-error-for="reason"></p></div>

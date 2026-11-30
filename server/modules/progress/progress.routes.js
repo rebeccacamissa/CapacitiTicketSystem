@@ -15,8 +15,8 @@ const params = validate({ candidateId: { type: 'int', required: true, min: 1 }, 
 
 router.get('/me', authorize('candidate'), async (req, res) => res.json(await svc.getRoadmap(getDb(), req.user.id)));
 
-// Support/admin see every candidate; facilitators only those in their streams.
-router.get('/candidates', authorize('support', 'admin', 'facilitator'), async (req, res) => {
+// Support/admin see every candidate; TDCs and Tech Champs only those in their streams.
+router.get('/candidates', authorize('support', 'admin', 'tdc', 'tech_champ'), async (req, res) => {
   const db = getDb();
   const scope = await rules.scopeSql(db, req.user);
   const rows = await db.all(`
@@ -26,9 +26,10 @@ router.get('/candidates', authorize('support', 'admin', 'facilitator'), async (r
   res.json({ candidates: rows });
 });
 
+// Placement Specialists can read (not change) roadmaps for the Work Ready pool.
 router.get(
   '/:candidateId',
-  authorize('support', 'admin', 'facilitator'),
+  authorize('support', 'admin', 'tdc', 'tech_champ', 'placement_specialist'),
   validate({ candidateId: { type: 'int', required: true, min: 1 } }, 'params'),
   async (req, res) => {
     await rules.assertCanSeeCandidate(getDb(), req.user, req.params.candidateId);
@@ -43,7 +44,7 @@ const changed = (cid) => { bus.publish([cid], 'progress', {}); bus.publish([cid]
 
 router.put(
   '/:candidateId/requirements/:requirementId',
-  authorize('support', 'admin', 'facilitator'),
+  authorize('support', 'admin', 'tdc', 'tech_champ'),
   params,
   validate({ completed: { type: 'bool', required: true }, fileId: { type: 'int', min: 1 } }),
   async (req, res) => {
@@ -60,7 +61,7 @@ router.put(
 /** Link an uploaded document to a verified checklist item (fileId null to unlink). */
 router.put(
   '/:candidateId/requirements/:requirementId/evidence',
-  authorize('support', 'admin', 'facilitator'),
+  authorize('support', 'admin', 'tdc', 'tech_champ'),
   params,
   async (req, res) => {
     const fileId = req.body?.fileId === null ? null : Number(req.body?.fileId);

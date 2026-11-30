@@ -31,7 +31,7 @@ router.delete('/files/:id', authorize('candidate'), idParam, async (req, res) =>
   res.status(204).end();
 });
 
-/** Download / view. Access is checked per file (owner, staff in scope, recruiters if published). */
+/** Download / view. Access is checked per file (owner, staff in scope, the Placement Specialist pool, hosts if visible and Work Ready). */
 router.get('/files/:id', idParam, async (req, res) => {
   const f = await svc.open(getDb(), req.user, req.params.id);
   res.set({

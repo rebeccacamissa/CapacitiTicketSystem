@@ -79,14 +79,14 @@ router.put(
     const db = getDb();
     await db.run('UPDATE users SET accessibility = ?, accessibility_updated_at = now_iso() WHERE id = ?', JSON.stringify(value), req.user.id);
     // Route to the people who arrange accommodations: the candidate's supervisor / Talent
-    // Development Coach, their stream facilitator(s), and administrators. Only the fact that
+    // Development Coach (TDC), and administrators. Only the fact that
     // needs changed is emailed; the details are shown inside the app to authorised staff.
     if (req.user.role === 'candidate' && value.needs.length) {
       const prof = await db.one('SELECT stream, supervisor FROM candidate_profiles WHERE user_id = ?', req.user.id) || {};
       const staff = await db.all(`
-        SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN facilitator_streams fs ON fs.user_id = u.id
-        WHERE u.is_active = 1 AND (u.role = 'admin' OR (u.role = 'facilitator' AND fs.stream = ?)
-          OR (u.role IN ('support', 'facilitator') AND lower(u.full_name) = lower(?)))`, prof.stream || '', prof.supervisor || '');
+        SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN staff_streams fs ON fs.user_id = u.id
+        WHERE u.is_active = 1 AND (u.role = 'admin' OR (u.role = 'tdc' AND fs.stream = ?)
+          OR (u.role IN ('support', 'tdc', 'tech_champ') AND lower(u.full_name) = lower(?)))`, prof.stream || '', prof.supervisor || '');
       for (const s of staff) {
         email.notify(db, {
           to: s.email, kind: 'accessibility_needs', subject: `${req.user.fullName} updated their accessibility needs`,
@@ -134,7 +134,7 @@ router.get('/search', authorize('candidate', 'support', 'admin'), validate({ q: 
 });
 
 // ---- Cohort feed -------------------------------------------------------------
-router.get('/feed', authorize('candidate', 'support', 'admin', 'facilitator'), validate({ limit: { type: 'int', min: 1, max: 50 }, before: { type: 'int', min: 1 } }, 'query'), async (req, res) => {
+router.get('/feed', authorize('candidate', 'support', 'admin', 'tdc', 'tech_champ'), validate({ limit: { type: 'int', min: 1, max: 50 }, before: { type: 'int', min: 1 } }, 'query'), async (req, res) => {
   res.json({ posts: await feed.list(getDb(), req.user, req.validQuery) });
 });
 
@@ -152,7 +152,7 @@ router.post(
 
 router.post(
   '/feed/:id/react',
-  authorize('candidate', 'support', 'admin', 'facilitator'),
+  authorize('candidate', 'support', 'admin', 'tdc', 'tech_champ'),
   validate({ id: { type: 'int', required: true, min: 1 } }, 'params'),
   validate({ reaction: { type: 'enum', required: true, values: feed.REACTIONS } }),
   async (req, res) => res.json(await feed.react(getDb(), req.user, req.params.id, req.body.reaction))

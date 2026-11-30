@@ -17,22 +17,24 @@ const router = express.Router();
 router.use(authenticate, authorize('admin'));
 
 const idParam = validate({ id: { type: 'int', required: true, min: 1 } }, 'params');
+const ROLES = ['candidate', 'support', 'admin', 'tdc', 'tech_champ', 'placement_specialist', 'host_company'];
 
 // ---- Users ----------------------------------------------------------
 router.get('/users', async (req, res) => {
   const users = (await getDb().all(`
     SELECT u.id, u.full_name, u.email, u.role, u.is_active, u.created_at, u.gender, u.avatar_config, u.must_change_password,
-      sp.position, sp.employee_id, cp.cohort, cp.stream,
+      sp.position, sp.employee_id, cp.cohort, cp.stream, hp.company,
       (SELECT COUNT(*) FROM requests r WHERE r.assigned_to = u.id AND r.status NOT IN ('Resolved','Closed')) AS active_assigned,
       (SELECT COUNT(*) FROM requests r WHERE r.candidate_id = u.id) AS requests_raised
     FROM users u
     LEFT JOIN staff_profiles sp ON sp.user_id = u.id
     LEFT JOIN candidate_profiles cp ON cp.user_id = u.id
+    LEFT JOIN host_profiles hp ON hp.user_id = u.id
     ORDER BY u.role, u.full_name
   `));
-  const streams = (await getDb().all('SELECT user_id, stream FROM facilitator_streams ORDER BY stream'));
+  const streams = (await getDb().all('SELECT user_id, stream FROM staff_streams ORDER BY stream'));
   res.json({ users: users.map((u) => ({
-    ...u, streams: u.role === 'facilitator' ? streams.filter((s) => s.user_id === u.id).map((s) => s.stream) : undefined, is_active: !!u.is_active, must_change_password: !!u.must_change_password,
+    ...u, streams: ['tdc', 'tech_champ'].includes(u.role) ? streams.filter((s) => s.user_id === u.id).map((s) => s.stream) : undefined, is_active: !!u.is_active, must_change_password: !!u.must_change_password,
     avatar: avatarOf(u), avatar_config: undefined,
   })) });
 });
@@ -47,7 +49,7 @@ router.post(
     firstName: NAME_RULE('First name'),
     surname: NAME_RULE('Surname'),
     email: { type: 'string', required: true, max: 254, pattern: EMAIL_RE, patternMessage: 'Enter a valid email address', label: 'Email' },
-    role: { type: 'enum', required: true, values: ['candidate', 'support', 'admin', 'recruiter', 'facilitator'] },
+    role: { type: 'enum', required: true, values: ROLES },
     dateOfBirth: DOB_RULE,
     gender: { type: 'enum', values: ['female', 'male', 'non-binary', 'prefer-not'], default: 'prefer-not' },
     position: { type: 'string', max: 80 },
@@ -58,6 +60,7 @@ router.post(
     techChamp: { type: 'string', max: 120 },
     supervisor: { type: 'string', max: 120 },
     streams: { type: 'array', of: 'string', max: 20, itemMax: 80 },
+    company: { type: 'string', max: 120, label: 'Host company' },
   }),
   async (req, res) => {
     const tempPassword = people.generateTempPassword();
@@ -82,7 +85,7 @@ router.post('/users/:id/employee-id', idParam, async (req, res) => {
   const out = await db.tx(async (t) => {
     const u = await t.one('SELECT u.role, sp.employee_id FROM users u LEFT JOIN staff_profiles sp ON sp.user_id = u.id WHERE u.id = ? FOR UPDATE OF u', req.params.id);
     if (!u) throw notFound('User not found');
-    if (u.role === 'candidate') throw badRequest('Candidates do not have employee IDs');
+    if (u.role === 'candidate' || u.role === 'host_company') throw badRequest('Candidates and host company users do not have employee IDs');
     if (u.employee_id) throw conflict('EMPLOYEE_ID_EXISTS', `This user already has employee ID ${u.employee_id}`);
     const id = await people.nextEmployeeId(t);
     await t.run('INSERT INTO staff_profiles (user_id, employee_id) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET employee_id = EXCLUDED.employee_id', req.params.id, id);
@@ -91,14 +94,14 @@ router.post('/users/:id/employee-id', idParam, async (req, res) => {
   res.json({ employeeId: out });
 });
 
-/** Assign a facilitator to one or more streams (replaces the current list). */
+/** Assign a TDC or Tech Champ to one or more streams (replaces the current list). */
 router.put('/users/:id/streams', idParam, async (req, res) => {
   const db = getDb();
   const u = (await db.one('SELECT role FROM users WHERE id = ?', req.params.id));
   if (!u) throw notFound('User not found');
-  if (u.role !== 'facilitator') throw badRequest('Only facilitators are assigned to streams');
+  if (!['tdc', 'tech_champ'].includes(u.role)) throw badRequest('Only Talent Development Coaches and Tech Champs are assigned to streams');
   if (!Array.isArray(req.body?.streams) || req.body.streams.some((x) => typeof x !== 'string')) throw badRequest('streams must be a list of stream names');
-  const streams = await db.tx((t) => people.setFacilitatorStreams(t, req.params.id, req.body.streams));
+  const streams = await db.tx((t) => people.setStaffStreams(t, req.params.id, req.body.streams));
   res.json({ streams });
 });
 
@@ -114,7 +117,7 @@ router.post('/users/:id/reset-password', idParam, async (req, res) => {
 router.patch(
   '/users/:id',
   idParam,
-  validate({ role: { type: 'enum', values: ['candidate', 'support', 'admin', 'recruiter', 'facilitator'] }, isActive: { type: 'bool' } }),
+  validate({ role: { type: 'enum', values: ROLES }, isActive: { type: 'bool' } }),
   async (req, res) => {
     const db = getDb();
     const { id } = req.params;

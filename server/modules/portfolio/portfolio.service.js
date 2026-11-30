@@ -4,8 +4,9 @@
  * Reuses the ticket-attachment security rules: magic-byte type checks, 5 MB limit,
  * random stored names, contents in the database, sandboxed serving.
  *
- * Who can open a file: the candidate, support/admin, a facilitator for the
- * candidate's stream, and recruiters only while the portfolio is published.
+ * Who can open a file: the candidate, support/admin, the TDC or Tech Champ for the
+ * candidate's stream, a Placement Specialist for the Work Ready pool, and host
+ * companies only for Work Ready candidates whose profile is visible to employers.
  */
 const { badRequest, notFound, conflict } = require('../../utils/AppError');
 const { decodeUpload, writeUpload, readUpload } = require('../requests/attachments.service');
@@ -71,12 +72,13 @@ async function remove(db, candidateId, id) {
 async function canOpen(db, user, candidateId) {
   if (user.role === 'candidate') return user.id === candidateId;
   if (user.role === 'support' || user.role === 'admin') return true;
-  if (user.role === 'facilitator') {
+  if (['tdc', 'tech_champ', 'placement_specialist'].includes(user.role)) {
     try { await rules.assertCanSeeCandidate(db, user, candidateId); return true; } catch { return false; }
   }
-  if (user.role === 'recruiter') {
+  if (user.role === 'host_company') {
     return !!await db.one(`SELECT 1 FROM candidate_portfolios p JOIN users u ON u.id = p.candidate_id
-      WHERE p.candidate_id = ? AND p.is_published = 1 AND u.is_active = 1`, candidateId);
+      JOIN candidate_stages cs ON cs.candidate_id = p.candidate_id
+      WHERE p.candidate_id = ? AND p.is_published = 1 AND u.is_active = 1 AND cs.stage = 'work_ready'`, candidateId);
   }
   return false;
 }

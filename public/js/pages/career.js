@@ -93,7 +93,7 @@ form.addEventListener('click', async (e) => {
       location.href = '/api/career/cv/pdf';
     } else {
       await api('/career/cv/pdf', { query: { save: 'true' } });
-      toast(t('PDF saved to your documents. You can share it with recruiters from your profile.'), 'success');
+      toast(t('PDF saved to your documents. Host companies can see it once you are Work Ready and your profile is visible.'), 'success');
     }
   } catch (err) { toast(err.message, 'error'); }
   setBusy(btn, false);
@@ -141,7 +141,7 @@ async function renderStart() {
         ${aiEnabled ? `<div class="sm:col-span-2"><label for="mk-desc" class="field-label">${t('Job advert (optional)')}</label><textarea id="mk-desc" name="jobDescription" rows="3" maxlength="6000" class="field"></textarea></div>` : ''}
       </div>
       ${aiEnabled ? `<label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm"><input type="checkbox" name="consent" class="mt-0.5 h-4 w-4 accent-salmon">
-        <span>${t("I agree to send the job details, my CV (if chosen) and my answers to the AI service (Anthropic's Claude) for practice feedback. It is not used to assess me.")}</span></label>` : ''}
+        <span>${t("I agree to send the job details, my CV (if chosen) and my answers to the AI service (Google Gemini) for practice feedback. It is not used to assess me.")}</span></label>` : ''}
       <div class="flex justify-end"><button class="btn btn-primary btn-shine">${icon('play', 'h-4 w-4')}${t('Start practice')}</button></div>
     </form>`;
   document.getElementById('mock-start').addEventListener('submit', async (e) => {

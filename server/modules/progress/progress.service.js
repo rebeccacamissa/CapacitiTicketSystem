@@ -5,7 +5,7 @@
  *
  * The active node is the candidate's OFFICIAL stage (candidate_stages, changed only by
  * audited stage decisions). Each stage's requirement checklist is supporting evidence:
- * its exit criteria, reviewed by a facilitator before the next stage is approved.
+ * its exit criteria, reviewed by the TDC and Tech Champ before the next stage is approved.
  * A checklist item can link to an uploaded portfolio document as proof.
  */
 const { notFound, badRequest } = require('../../utils/AppError');

@@ -4,11 +4,11 @@ import { esc, toast, avatarHtml, t } from '../ui.js';
 import { shortlistButton, wireShortlist } from '../components/shortlist.js';
 import { stageBadge } from '../components/stage-ui.js';
 
-await initPage({ roles: ['recruiter'] });
+await initPage({ roles: ['placement_specialist', 'host_company'] });
 const list = document.getElementById('shortlist');
 
 async function load() {
-  const { candidates } = await api('/recruiter/shortlist');
+  const { candidates } = await api('/talent/shortlist');
   list.innerHTML = candidates.length ? candidates.map((c) => `
     <li class="glass glow-ring flex flex-col p-5">
       <div class="flex items-center gap-3">
@@ -22,7 +22,7 @@ async function load() {
         <label for="note-${c.id}" class="field-label">${t('Private note')}</label>
         <textarea id="note-${c.id}" name="note" rows="2" maxlength="500" class="field text-sm" placeholder="${t('Why are they a good fit?')}" translate="no">${esc(c.shortlistNote)}</textarea>
         <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <span class="flex gap-2"><a href="/candidate-profiles?id=${c.id}" class="btn btn-ghost btn-sm">${t('View portfolio')}</a>${shortlistButton(c)}</span>
+          <span class="flex gap-2"><a href="/candidate-profiles?id=${c.id}" class="btn btn-ghost btn-sm">${t('View profile')}</a>${shortlistButton(c)}</span>
           <button class="btn btn-ghost btn-sm">${t('Save note')}</button>
         </div>
       </form>
@@ -35,7 +35,7 @@ list.addEventListener('submit', async (e) => {
   if (!form) return;
   e.preventDefault();
   try {
-    await api(`/recruiter/shortlist/${form.dataset.note}`, { method: 'PUT', body: { note: form.note.value.trim() } });
+    await api(`/talent/shortlist/${form.dataset.note}`, { method: 'PUT', body: { note: form.note.value.trim() } });
     toast(t('Note saved'), 'success');
   } catch (err) { toast(err.message, 'error'); }
 });

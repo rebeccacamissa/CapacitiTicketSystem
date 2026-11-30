@@ -98,10 +98,12 @@ router.post(
 // ---- Demo role switcher (DEMO_MODE=true, never in production) -------------------
 const DEMO_EMAILS = {
   candidate: 'rebecca@capaciti.org.za',
-  facilitator: 'liyabona@capaciti.org.za',
+  tdc: 'liyabona@capaciti.org.za',
+  tech_champ: 'omphile@capaciti.org.za',
+  placement_specialist: 'ehrin@capaciti.org.za',
+  host_company: 'thandi@ubuntuanalytics.co.za',
   support: 'bradley@capaciti.org.za',
   admin: 'bianca@capaciti.org.za',
-  recruiter: 'ehrin@capaciti.org.za',
 };
 
 router.get('/demo-accounts', async (req, res) => {

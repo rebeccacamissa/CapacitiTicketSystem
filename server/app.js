@@ -40,7 +40,7 @@ function createApp() {
   app.use('/api/workflow', require('./modules/workflow/workflow.routes'));
   app.use('/api/analytics', require('./modules/analytics/analytics.routes'));
   app.use('/api/progress', require('./modules/progress/progress.routes'));
-  app.use('/api/recruiter', require('./modules/recruiter/recruiter.routes'));
+  app.use('/api/talent', require('./modules/talent/talent.routes'));
   app.use('/api/stages', require('./modules/stages/stage.routes'));
   app.use('/api/portfolio', require('./modules/portfolio/portfolio.routes'));
   app.use('/api/career', require('./modules/career/career.routes'));

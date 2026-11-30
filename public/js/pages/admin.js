@@ -9,7 +9,9 @@ const options = await api('/meta/options');
 let users = [];
 let roleFilter = 'all';
 
-const ROLE_STYLE = { candidate: 'bg-purple/25 text-purple-30', support: 'bg-salmon/20 text-salmon-50', admin: 'bg-white/15 text-white', recruiter: 'bg-ok/15 text-ok', facilitator: 'bg-purple/40 text-white' };
+const ROLE_STYLE = { candidate: 'bg-purple/25 text-purple-30', support: 'bg-salmon/20 text-salmon-50', admin: 'bg-white/15 text-white', tdc: 'bg-purple/40 text-white', tech_champ: 'bg-purple/40 text-white', placement_specialist: 'bg-ok/15 text-ok', host_company: 'bg-white/10 text-white/80' };
+const ROLES = ['candidate', 'tdc', 'tech_champ', 'support', 'admin', 'placement_specialist', 'host_company'];
+const STREAMED = ['tdc', 'tech_champ'];
 
 // ---- KPIs ---------------------------------------------------------------------
 async function loadKpis() {
@@ -29,7 +31,7 @@ async function loadKpis() {
 
 // ---- Users ------------------------------------------------------------------
 const filterEl = document.getElementById('role-filter');
-filterEl.innerHTML = [['all', 'All'], ['candidate', 'Candidates'], ['support', 'Support'], ['admin', 'Admins'], ['recruiter', 'Recruiters'], ['facilitator', 'Facilitators']].map(([v, l]) =>
+filterEl.innerHTML = [['all', 'All'], ['candidate', 'Candidates'], ['tdc', 'TDCs'], ['tech_champ', 'Tech Champs'], ['support', 'Support'], ['admin', 'Admins'], ['placement_specialist', 'Placement'], ['host_company', 'Host companies']].map(([v, l]) =>
   `<button type="button" data-filter="${v}" aria-pressed="${v === roleFilter}" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-white/60 transition hover:text-white aria-pressed:bg-white/15 aria-pressed:text-white">${l}</button>`).join('');
 filterEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-filter]');
@@ -54,11 +56,13 @@ function renderUsers() {
         <div class="min-w-0"><p class="truncate font-medium">${esc(u.full_name)}${u.id === me.id ? ' <span class="text-xs text-white/40">(you)</span>' : ''}</p><p class="truncate text-xs text-white/50">${esc(u.email)}</p></div></div></td>
       <td><label class="sr-only" for="role-${u.id}">Role for ${esc(u.full_name)}</label>
         <select id="role-${u.id}" data-role="${u.id}" class="field !w-44 !py-1.5 !text-xs" ${u.id === me.id ? 'disabled' : ''}>
-          ${['candidate', 'support', 'admin', 'facilitator', 'recruiter'].map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
+          ${ROLES.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
         </select></td>
       <td class="text-xs text-white/65">${u.role === 'candidate'
         ? `${esc(u.stream || '—')}<span class="block text-white/40">${esc(u.cohort || '')} · ${u.requests_raised} request(s)</span>`
-        : u.role === 'facilitator'
+        : u.role === 'host_company'
+          ? `${esc(u.company || '—')}<span class="block text-white/40">${esc(u.position || '')}</span>`
+        : STREAMED.includes(u.role)
           ? `${u.streams?.length ? u.streams.map((s) => `<span class="chip mr-1 mb-1 !text-[0.65rem]">${esc(s)}</span>`).join('') : '<span class="text-warn">No streams assigned</span>'}
              <button type="button" class="block text-xs font-semibold text-salmon-50 hover:underline" data-streams="${u.id}">Edit streams</button>`
           : `${esc(u.position || '—')}<span class="block text-white/40">${u.employee_id ? esc(u.employee_id) : `<button type="button" class="font-semibold text-salmon-50 hover:underline" data-genid="${u.id}">Generate employee ID</button>`} · ${u.active_assigned} active case(s)</span>`}</td>
@@ -138,7 +142,7 @@ function editStreams(u) {
   const m = openModal(`
     <form class="p-6" novalidate>
       <h2 class="text-xl">Streams for ${esc(u.full_name)}</h2>
-      <p class="mt-1 text-sm text-white/60">This facilitator can review evidence and approve stage decisions only for candidates in these streams.</p>
+      <p class="mt-1 text-sm text-white/60">${u.role === 'tech_champ' ? 'This Tech Champ gives technical sign-offs and approves stages' : 'This Talent Development Coach gives professional sign-offs, approves stages and can roll back'} only for candidates in these streams.</p>
       <div class="mt-4 grid gap-1.5 sm:grid-cols-2">${options.streams.map((s) => `<label class="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-sm"><input type="checkbox" name="streams" value="${esc(s)}" class="h-4 w-4 accent-salmon" ${u.streams?.includes(s) ? 'checked' : ''}>${esc(s)}</label>`).join('')}</div>
       <div class="mt-6 flex justify-end gap-2"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary">Save streams</button></div>
     </form>`);
@@ -211,8 +215,8 @@ document.getElementById('add-user').addEventListener('click', () => {
     <form class="p-6" novalidate>
       <h2 class="text-xl">Add a user</h2>
       <p class="mt-1 text-sm text-white/60">A secure temporary password is generated automatically.</p>
-      <div class="mt-5 grid grid-cols-2 gap-1 rounded-xl sm:grid-cols-5 border border-white/10 bg-white/5 p-1" role="radiogroup" aria-label="Role">
-        ${['support', 'facilitator', 'admin', 'recruiter', 'candidate'].map((r, i) => `<label class="cursor-pointer rounded-lg px-2 py-2 text-center text-xs font-semibold text-white/60 transition has-[:checked]:bg-gradient-to-r has-[:checked]:from-purple has-[:checked]:to-salmon has-[:checked]:text-white">
+      <div class="mt-5 grid grid-cols-2 gap-1 rounded-xl sm:grid-cols-4 border border-white/10 bg-white/5 p-1" role="radiogroup" aria-label="Role">
+        ${['support', 'tdc', 'tech_champ', 'admin', 'placement_specialist', 'host_company', 'candidate'].map((r, i) => `<label class="cursor-pointer rounded-lg px-2 py-2 text-center text-xs font-semibold text-white/60 transition has-[:checked]:bg-gradient-to-r has-[:checked]:from-purple has-[:checked]:to-salmon has-[:checked]:text-white">
           <input type="radio" name="role" value="${r}" class="sr-only" ${i === 0 ? 'checked' : ''}>${ROLE_LABEL[r]}</label>`).join('')}
       </div>
       <div class="mt-5 grid gap-4 sm:grid-cols-2">
@@ -229,7 +233,8 @@ document.getElementById('add-user').addEventListener('click', () => {
         <div data-for="candidate" hidden><label class="field-label" for="nu-mentor">Mentor</label><input id="nu-mentor" name="mentor" class="field"></div>
         <div data-for="candidate" hidden><label class="field-label" for="nu-tc">Tech Champ</label><input id="nu-tc" name="techChamp" class="field"></div>
         <div data-for="candidate" hidden class="sm:col-span-2"><label class="field-label" for="nu-sup">Supervisor</label><input id="nu-sup" name="supervisor" class="field"></div>
-        <fieldset data-for="facilitator" hidden class="sm:col-span-2"><legend class="field-label">Streams this facilitator approves stages for</legend>
+        <div data-for="host" hidden class="sm:col-span-2"><label class="field-label" for="nu-company">Host company</label><input id="nu-company" name="company" maxlength="120" class="field"><p class="mt-1 text-xs text-white/50">Host company users see only Work Ready candidates who chose to be visible. They get no CAPACITI employee ID.</p><p class="field-error" data-error-for="company"></p></div>
+        <fieldset data-for="streamed" hidden class="sm:col-span-2"><legend class="field-label">Streams this coach signs off and approves stages for</legend>
           <div class="grid gap-1.5 sm:grid-cols-2">${options.streams.map((s) => `<label class="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-sm"><input type="checkbox" name="streams" value="${esc(s)}" class="h-4 w-4 accent-salmon">${esc(s)}</label>`).join('')}</div></fieldset>
       </div>
       <div class="mt-6 flex justify-end gap-2"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary btn-shine">Create user</button></div>
@@ -242,22 +247,25 @@ document.getElementById('add-user').addEventListener('click', () => {
   });
   const sync = () => {
     const staff = form.role.value !== 'candidate';
-    form.querySelectorAll('[data-for="staff"]').forEach((el) => { el.hidden = !staff; });
+    const hostUser = form.role.value === 'host_company';
+    form.querySelectorAll('[data-for="staff"]').forEach((el) => { el.hidden = !staff || (hostUser && el.querySelector('#nu-emp')); });
     form.querySelectorAll('[data-for="candidate"]').forEach((el) => { el.hidden = staff; });
-    form.querySelectorAll('[data-for="facilitator"]').forEach((el) => { el.hidden = form.role.value !== 'facilitator'; });
+    form.querySelectorAll('[data-for="host"]').forEach((el) => { el.hidden = !hostUser; });
+    form.querySelectorAll('[data-for="streamed"]').forEach((el) => { el.hidden = !STREAMED.includes(form.role.value); });
   };
   form.addEventListener('change', sync);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const role = form.role.value;
-    const keep = role === 'candidate' ? ['cohort', 'stream', 'mentor', 'techChamp', 'supervisor'] : ['position', 'employeeId'];
+    const keep = role === 'candidate' ? ['cohort', 'stream', 'mentor', 'techChamp', 'supervisor'] : role === 'host_company' ? ['position', 'company'] : ['position', 'employeeId'];
     const body = { role };
-    if (role === 'facilitator') body.streams = [...form.querySelectorAll('[name="streams"]:checked')].map((c) => c.value);
+    if (STREAMED.includes(role)) body.streams = [...form.querySelectorAll('[name="streams"]:checked')].map((c) => c.value);
     for (const k of ['firstName', 'surname', 'email', 'dateOfBirth', 'gender', ...keep]) body[k] = form[k].value.trim() || undefined;
     const errs = {};
     if (!body.firstName) errs.firstName = 'Required';
     if (!body.surname) errs.surname = 'Required';
     if (!body.email) errs.email = 'Required';
+    if (role === 'host_company' && !body.company) errs.company = 'Enter the host company';
     if (!showFieldErrors(form, errs)) return;
     const btn = form.querySelector('button.btn-primary');
     setBusy(btn, true, 'Creating…');

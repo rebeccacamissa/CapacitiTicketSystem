@@ -9,7 +9,7 @@ The frontend and the API are served by the **same** Express app, so there is no 
 |---|---|
 | Format | JSON in, JSON out (`Content-Type: application/json`). Body limit is 100 KB, or 36 MB for attachment uploads. |
 | Authentication | JWT stored in an **httpOnly, SameSite=Strict** cookie named `capaciti_token`, set by `/auth/login` or `/auth/register`. API clients may instead send `Authorization: Bearer <token>`. |
-| Authorisation | Role-based: `candidate`, `support`, `admin`, `recruiter`. "Staff" below means `support` **or** `admin`. Recruiters can read only published candidate portfolios and cannot access requests, workflow, or candidate-management endpoints. Candidates get **404 (not 403)** for other people's records, so the API never reveals that a record exists. |
+| Authorisation | Role-based: `candidate`, `tdc`, `tech_champ`, `support`, `admin`, `placement_specialist`, `host_company` (see [USER-ROLES.md](USER-ROLES.md)). "Staff" below means `support` **or** `admin` unless stated. Placement Specialists and host companies cannot access requests, workflow, or candidate-management endpoints. Candidates get **404 (not 403)** for other people's records, so the API never reveals that a record exists. |
 | Dates | ISO 8601 UTC strings, e.g. `2026-11-08T10:15:30.120Z`. Dates of birth are `YYYY-MM-DD`. |
 | Rate limits | `/auth/register`, `/auth/login` and `/auth/change-password` allow 20 requests per 15 minutes per IP. `/cammy/chat` allows 40 per minute. Over the limit you get `429 RATE_LIMITED` with a `Retry-After` header. |
 | Temporary passwords | Accounts created by an admin get `403 PASSWORD_CHANGE_REQUIRED` on every endpoint except `/auth/me`, `/auth/change-password` and `/auth/logout` until the password is changed. |
@@ -77,59 +77,57 @@ curl -c jar.txt -H "Content-Type: application/json" \
 | GET | `/requests/attachments/:id` | Owner or staff | – | The file, sent with `X-Content-Type-Options: nosniff` and a sandboxed CSP. Images are shown inline; other files download. |
 | POST | `/requests/:id/rating` | Candidate (owner) | `rating` (1–5), `comment?` | `{ ok, badges[] }`. Only allowed once the request is Resolved or Closed; can be updated. |
 
-## Recruiter workspace (`/recruiter`)
+## Talent workspace (`/talent`)
 
-Recruiter accounts are created or assigned by an administrator. A candidate's portfolio is private by default; only the candidate can edit it or publish it. Recruiter endpoints return candidate identity and portfolio details only while publication is enabled.
+Formerly `/recruiter`. Two audiences, both read-only towards candidate records:
+
+- **Placement Specialist** (and admin): the cross-cohort **Work Ready pool** (Work Ready, Placed and Completed), whether or not the profile is visible to employers. Rows include `email` and `isVisible`.
+- **Host Company**: only candidates who are **Work Ready and visible** (`isPublished`). No email addresses, no interview requests, no placements. Anything else returns 404.
+
+A candidate's profile is hidden from employers by default; only the candidate can edit it or make it visible.
 
 | Method | Path | Access | Body / query | Response |
 |---|---|---|---|---|
-| GET | `/recruiter/me` | Candidate | – | The signed-in candidate's portfolio and projects, including private drafts. |
-| PATCH | `/recruiter/me` | Candidate | Optional `isPublished`, `headline`, `summary`, comma-separated `skills`, HTTPS `githubUrl`, HTTPS `cvUrl` | `{ portfolio }`. |
-| POST | `/recruiter/me/projects` | Candidate | `title`, optional `description`, HTTPS `projectUrl`, HTTPS `evidenceUrl` | `201 { project }`. |
-| DELETE | `/recruiter/me/projects/:projectId` | Project owner | – | `204`. |
-| GET | `/recruiter/summary` | Recruiter | – | Visible profile, work-ready, placed, and active-stream counts. |
-| GET | `/recruiter/talent` | Recruiter | Optional `q`, `stream`, `stage` | Published candidate rows and filter options. |
-| GET | `/recruiter/profiles/:id` | Recruiter | – | Published profile, verified programme requirements, and projects. Unpublished profiles return 404. |
-| GET | `/recruiter/portfolios` | Recruiter | – | Published profiles and project evidence. |
-| GET | `/recruiter/shortlist` | Recruiter | – | The signed-in recruiter's private shortlist (published candidates only), with notes. |
-| PUT | `/recruiter/shortlist/:id` | Recruiter | Optional `note` (≤ 500) | Adds or updates a shortlist entry. 404 if the candidate isn't published. |
-| DELETE | `/recruiter/shortlist/:id` | Recruiter | – | Removes the entry. |
-
-Talent rows now carry the **official** `stage` / `stageLabel` (from stage decisions), `shortlisted`, `shortlistNote` and `fileCount`. Profiles include `files` (portfolio documents).
+| GET | `/talent/me` | Candidate | – | The signed-in candidate's portfolio and projects. |
+| PATCH | `/talent/me` | Candidate | Optional `isPublished` (visible to employers), `headline`, `summary`, comma-separated `skills`, HTTPS `githubUrl`, HTTPS `cvUrl` | `{ portfolio }`. |
+| POST | `/talent/me/projects` | Candidate | `title`, optional `description`, HTTPS `projectUrl`, HTTPS `evidenceUrl` | `201 { project }`. |
+| DELETE | `/talent/me/projects/:projectId` | Project owner | – | `204`. |
+| GET | `/talent/summary` | Placement Specialist, Host, Admin | – | Counts. Specialists also get `hiddenProfiles`, `pendingInterviews`, `hostFeedback`. |
+| GET | `/talent/candidates` | Placement Specialist, Host, Admin | Optional `q`, `stream`, `stage`, `cohort`, `skills` (comma list, all required), `documents` (`cv` \| `certificate` \| `any`), `sort` (`name` \| `stage`) | Candidate rows (official `stage`, `shortlisted`, `shortlistNote`, `fileCount`) and filter options. Hosts get only the `work_ready` stage option. |
+| GET | `/talent/profiles/:id` | Placement Specialist, Host, Admin | – | Profile, verified programme requirements, projects, files, `feedback` (hosts: their own) and, for specialists, `interviews`. 404 outside the viewer's scope. |
+| GET | `/talent/portfolios` | Placement Specialist, Host, Admin | – | Profiles in scope with their projects. |
+| GET / PUT / DELETE | `/talent/shortlist`, `/talent/shortlist/:id` | Placement Specialist, Host, Admin | PUT: optional `note` (≤ 500) | The viewer's **private** shortlist. 404 if the candidate is outside the viewer's scope. |
+| GET | `/talent/shortlist/export.csv` / `.pdf` | Placement Specialist, Host, Admin | – | The shortlist with notes (no email column for hosts). |
+| GET | `/talent/feedback` | Placement Specialist, Admin (all); Host (own) | – | Host company feedback. |
+| POST | `/talent/profiles/:id/feedback` | Host | `feedback` (3–1000), optional `rating` (1–5) | `201 { feedback }`; Placement Specialists are emailed. |
+| POST | `/talent/interviews` | Placement Specialist, Admin | `candidateId`, `company`, `roleTitle`, optional `message`, `proposedAt`, `mode` | `201 { interview }`; candidate is emailed. Work Ready candidates only (`409 INTERVIEW_STAGE`); one pending request per company and candidate. |
+| POST | `/talent/interviews/:id/withdraw` | Placement Specialist (own), Admin | – | Withdraws a pending request. |
+| POST | `/talent/placements` | Placement Specialist, Admin | `candidateId`, `company`, `roleTitle`, optional `startDate`, `note` | Records the placement **and** the official Work Ready → Placed decision. `409 PLACEMENT_STAGE` if not Work Ready. The candidate's TDC is emailed. |
 
 ## Official stages (`/stages`)
 
-Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`. Rules are enforced in the service **and** by triggers (see [DATABASE.md](DATABASE.md)).
+Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`. Rules are enforced in the service **and** by triggers (see [DATABASE.md](DATABASE.md) and [USER-ROLES.md](USER-ROLES.md)):
+
+- Enrolled → In Training → Work Ready: admin, or the stream's TDC or Tech Champ. Work Ready also needs the **technical** (Tech Champ) and **professional** (TDC) sign-offs, unless an admin sends `override: true` (logged).
+- Work Ready → Placed → Completed: admin, a Placement Specialist, or the stream's TDC.
+- Backward: admin or the stream's TDC, reason ≥ 10 characters.
+
+"Viewers" below are admin, TDC and Tech Champ (their streams), Placement Specialist (the Work Ready pool) and Support (all, read-only).
 
 | Method | Path | Access | Body / query | Response |
 |---|---|---|---|---|
 | GET | `/stages` | Signed in | – | `{ stages }` in order |
-| GET | `/stages/candidates` | Admin, Facilitator (own streams) | – | Candidates with `stage`, `evidenceDone/Total` for the current stage, `nextStage`, `readyForReview` |
-| GET | `/stages/pipeline` | Admin, Facilitator (own streams) | – | `total`, `byStage`, `awaitingReview`, `byStream` (stream × stage counts) |
-| POST | `/stages/candidates/:id/decisions` | Admin, Facilitator (own streams) | `toStage`, `reason` | `201 { decision, fromStage, toStage, direction }`. Errors: `STAGE_SKIP`, `STAGE_UNCHANGED` (409), `STAGE_BACKWARD_ADMIN_ONLY` (403), 400 if the reason is missing (backward needs ≥ 10 characters), 404 outside the facilitator's streams |
-| GET | `/stages/decisions` | Admin (all), Facilitator (own streams), Candidate (own) | Optional `candidateId`, `limit` | `{ decisions }`: who, when, why, from → to, direction |
-
-### Added: batch approvals, review requests, placements, exports
-
-| Method | Path | Access | Body / query | Response |
-|---|---|---|---|---|
-| POST | `/stages/batch` | Admin, Facilitator | `candidateIds` (1–100), `reason` | Approves the next stage for each candidate (one transaction each, same triggers). `{ results: [{ candidateId, ok, toLabel | error }], approved, failed }` |
-| GET / POST | `/stages/me/review` | Candidate | POST: optional `note` | Ask the stream facilitator (or admins) for a stage review; emails them. `409 REVIEW_ALREADY_REQUESTED` if one is open. Any stage decision resolves it. |
-| GET | `/stages/placements` | Admin, Facilitator (own streams) | – | Hires reported by recruiters, pending first |
-| POST | `/stages/placements/:id` | Admin, Facilitator (own streams) | `approve`, optional `note` | Approve: records an official decision Work Ready → Placed (`409 PLACEMENT_STAGE` if the candidate is not Work Ready). The recruiter is emailed either way. |
-| GET | `/stages/decisions/export.csv` / `.pdf` | Admin, Facilitator | Optional `candidateId`, `from`, `to` | The stage audit trail as a download. CSV cells are protected against spreadsheet formula injection. |
-
-`GET /stages/candidates` rows also include `daysInStage`, `targetDays`, `overdue` (past the stage's target days), `reviewRequested` and `pendingPlacement`.
-
-## Recruiter: interviews, hires, search and exports
-
-| Method | Path | Access | Body / query | Response |
-|---|---|---|---|---|
-| GET | `/recruiter/talent` | Recruiter | Also `skills` (comma list, all required), `cohort`, `documents` (`cv` | `certificate` | `any`), `sort` (`name` | `stage`) | Adds `cohorts` and `skills` filter options |
-| POST | `/recruiter/interviews` | Recruiter | `candidateId`, `company`, `roleTitle`, optional `message`, `proposedAt`, `mode` | `201 { interview }`; candidate is emailed. Published candidates only; one pending request per recruiter and candidate. |
-| POST | `/recruiter/interviews/:id/withdraw` | Recruiter (own) | – | Withdraws a pending request |
-| POST | `/recruiter/placements` | Recruiter | `candidateId`, `company`, `roleTitle`, optional `startDate`, `note` | `201`; the stream facilitator is emailed to confirm |
-| GET | `/recruiter/shortlist/export.csv` / `.pdf` | Recruiter | – | The private shortlist with notes |
+| GET | `/stages/candidates` | Viewers | – | Candidates with `stage`, `evidenceDone/Total`, `nextStage`, `readyForReview`, `signoffs` (`{ technical, professional }` while In Training), `placement`, `daysInStage`, `targetDays`, `overdue`, `reviewRequested`; plus `canDecide` |
+| GET | `/stages/pipeline` | Viewers | – | `total`, `byStage`, `awaitingReview`, `awaitingSignoff`, `overdue`, `byStream` |
+| POST | `/stages/candidates/:id/decisions` | Admin, TDC, Tech Champ, Placement Specialist | `toStage`, `reason`, optional `override` (admin, Work Ready only) | `201 { decision, fromStage, toStage, direction }`. Errors: `STAGE_SKIP`, `STAGE_UNCHANGED`, `SIGNOFF_REQUIRED` (409); `STAGE_NOT_AUTHORISED`, `STAGE_ROLLBACK_NOT_AUTHORISED`, `STAGE_OVERRIDE_ADMIN_ONLY` (403); 400 for a missing or short reason; 404 outside the viewer's scope |
+| GET | `/stages/candidates/:id/signoffs` | Viewers | – | `{ signoffs: { technical, professional } }`, each `{ by, role, note, at }` or `null` |
+| POST | `/stages/candidates/:id/signoffs` | TDC (`professional`), Tech Champ (`technical`) | `kind`, optional `note` | `201 { signoffs }`. `SIGNOFF_NOT_AUTHORISED` (403), `SIGNOFF_STAGE` (not In Training) or `SIGNOFF_EXISTS` (409) |
+| POST | `/stages/candidates/:id/placement` | Placement Specialist, Admin | `company`, `roleTitle`, optional `startDate`, `note` | Same as `POST /talent/placements` |
+| GET | `/stages/decisions` | Viewers, Candidate (own) | Optional `candidateId`, `limit`, `from`, `to` | `{ decisions }`: `decidedBy`, `decidedByRole`, `decidedByTitle`, `isOverride`, when, why, from → to, direction |
+| GET | `/stages/decisions/export.csv` / `.pdf` | Viewers | Optional `candidateId`, `from`, `to` | The audit trail as a download, with **Role** and **Override** columns. CSV cells are protected against spreadsheet formula injection. |
+| POST | `/stages/batch` | Admin, TDC, Tech Champ, Placement Specialist | `candidateIds` (1–100), `reason` | Approves the next stage for each candidate (one transaction each, same rules). `{ results: [{ candidateId, ok, toLabel \| error }], approved, failed }` |
+| GET / POST | `/stages/me/review` | Candidate | POST: optional `note` | Ask the stream's TDC and Tech Champ (or admins) for a stage review; emails them. `409 REVIEW_ALREADY_REQUESTED` if one is open. Any stage decision resolves it. |
+| GET | `/stages/placements` | Viewers | – | Recorded placements in scope |
 
 ## Career tools (`/career`)
 
@@ -137,12 +135,12 @@ Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`.
 |---|---|---|---|---|
 | GET / PUT | `/career/cv` | Candidate | PUT: `cv` (structured CV) | CV builder data (prefilled from the profile and portfolio on first use). Links must be https. |
 | GET | `/career/cv/pdf` | Candidate | `?save=1` to store it | The CV as PDF; with `save=1`, stored in the candidate's documents (`source: cv_builder`) |
-| GET / POST | `/career/mock-interviews` | Candidate (10 per hour) | `jobTitle`, optional `jobDescription`, `fileId` or `useBuilder`, `consent` | Five role-specific questions (AI when `ANTHROPIC_API_KEY` is set; otherwise a question bank). CV content is only sent to the AI with `consent: true`. |
+| GET / POST | `/career/mock-interviews` | Candidate (10 per hour) | `jobTitle`, optional `jobDescription`, `fileId` or `useBuilder`, `consent` | Five role-specific questions (AI when `GEMINI_API_KEY` is set; otherwise a question bank). CV content is only sent to the AI with `consent: true`. |
 | POST | `/career/mock-interviews/:id/answers` | Owner | `answers` (one per question) | AI feedback (overall, strengths, improvements, per-question tip, readiness) or a self-review checklist without AI |
-| GET | `/career/interviews` | Candidate (own), Recruiter (own), Support/Admin (all), Facilitator (own streams) | – | Interview requests |
-| POST | `/career/interviews/:id/respond` | Candidate | `accept`, optional `note` | Accept or decline; the recruiter is emailed |
+| GET | `/career/interviews` | Candidate (own), Placement Specialist/Support/Admin (all), TDC and Tech Champ (own streams) | – | Interview requests |
+| POST | `/career/interviews/:id/respond` | Candidate | `accept`, optional `note` | Accept or decline; the Placement Specialist is emailed |
 
-## Reports (`/reports`, admin; facilitators see their streams)
+## Reports (`/reports`, admin; TDCs see their streams)
 
 | Method | Path | Query | Response |
 |---|---|---|---|
@@ -166,8 +164,8 @@ Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`.
 | GET | `/portfolio/files` | Candidate | – | Own files (`kind`: `cv` / `project` / `certificate`) |
 | POST | `/portfolio/files` | Candidate | `kind`, optional `title`, `name`, `data` (base64 data URL) | `201 { file }`. Same checks as ticket attachments: allowed type per kind, magic bytes, 5 MB, max 20 files |
 | DELETE | `/portfolio/files/:id` | Owner | – | `204` |
-| GET | `/portfolio/files/:id` | Owner; support/admin; facilitator for the candidate's stream; recruiter only while published | – | The file, served with a sandbox CSP and `nosniff` (404 otherwise) |
-| GET | `/portfolio/cv/ai-status` | Candidate | – | `{ enabled }` (true when `ANTHROPIC_API_KEY` is set) |
+| GET | `/portfolio/files/:id` | Owner; support/admin; TDC or Tech Champ for the candidate's stream; Placement Specialist for the Work Ready pool; host only while Work Ready and visible | – | The file, served with a sandbox CSP and `nosniff` (404 otherwise) |
+| GET | `/portfolio/cv/ai-status` | Candidate | – | `{ enabled }` (true when `GEMINI_API_KEY` is set) |
 | POST | `/portfolio/cv/tailor` | Candidate (10 per hour) | `jobTitle`, optional `jobDescription`, `fileId` (own PDF/TXT CV) **or** `cvText`, `consent: true` | `{ result: { tailoredCv, changes[], gapsNotAdded[], honestyNotes, numbersToCheck } }`. Nothing is saved. `503 AI_NOT_CONFIGURED` without a key |
 | POST | `/portfolio/cv/tailored` | Candidate | `title`, `text` (the reviewed, possibly edited draft) | `201 { file }` saved as a text CV with `source: ai_tailored` |
 ## 4. Workflow (`/workflow`): transaction-backed state machine
@@ -196,9 +194,9 @@ Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`.
 | Method | Path | Access | Body | Response |
 |---|---|---|---|---|
 | GET | `/progress/me` | Candidate | – | Roadmap: one node per official stage with its exit criteria, `activeIndex` (= official stage), `stage` (label, since, next, last decision), `readyForReview`, `percentComplete`, `blockers` (open tickets in categories flagged as blockers) |
-| GET | `/progress/candidates` | Support, Admin, Facilitator (own streams) | – | Simple candidate list |
-| GET | `/progress/:candidateId` | Support, Admin, Facilitator (own streams) | – | That candidate's roadmap |
-| PUT | `/progress/:candidateId/requirements/:requirementId` | Support, Admin, Facilitator (own streams) | `completed` (boolean) | Updated roadmap. Awards XP and pushes a live update. **Evidence never changes the official stage**; milestone badges come from stage decisions. |
+| GET | `/progress/candidates` | Support, Admin, TDC and Tech Champ (own streams) | – | Simple candidate list |
+| GET | `/progress/:candidateId` | Support, Admin, TDC and Tech Champ (own streams), Placement Specialist (Work Ready pool, read-only) | – | That candidate's roadmap |
+| PUT | `/progress/:candidateId/requirements/:requirementId` | Support, Admin, TDC and Tech Champ (own streams) | `completed` (boolean) | Updated roadmap. Awards XP and pushes a live update. **Evidence never changes the official stage**; milestone badges come from stage decisions. |
 
 ## 7. Profiles, people and notifications
 
@@ -223,7 +221,7 @@ Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`.
 |---|---|---|---|
 | GET | `/admin/users` | – | All users with role, status, temporary-password flag and workload |
 | POST | `/admin/users` | `firstName`, `surname`, `email`, `role`, `dateOfBirth?`, `gender?`. Staff also need `employeeId` (and optionally `position`); candidates take the programme fields. | `201 { id, tempPassword }`. The temporary password is **shown once**, and the user must change it at first sign-in. |
-| PUT | `/admin/users/:id/streams` | `streams` (array of stream names) | `{ streams }`. Facilitators only: the streams they review. Facilitators can also be created with `streams` on `POST /admin/users`. |
+| PUT | `/admin/users/:id/streams` | `streams` (array of stream names) | `{ streams }`. TDCs and Tech Champs only: the streams they cover. They can also be created with `streams` on `POST /admin/users`. Host company users need `company` on `POST /admin/users` and get no employee ID. |
 | POST | `/admin/users/:id/reset-password` | – | `{ tempPassword }` |
 | PATCH | `/admin/users/:id` | `role?`, `isActive?` | `{ ok }`. Admins can't demote themselves, and staff with active cases can't be demoted. |
 | DELETE | `/admin/users/:id` | – | `204`. Refused with `409 USER_HAS_HISTORY` if the user has any support history; deactivate them instead. |

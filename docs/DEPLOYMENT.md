@@ -35,7 +35,7 @@ The schema is created automatically on start-up (every statement is idempotent),
 Password-reset links and notifications (stage decisions, ticket replies, review requests, interview invitations, placements) are sent with [Resend](https://resend.com).
 
 1. Create a Resend account and an API key.
-2. Verify your sending domain in Resend, then set `EMAIL_FROM` to an address on it (e.g. `CAPACITI Support <support@yourdomain.org>`). Resend's test sender `onboarding@resend.dev` only delivers to your own Resend account address.
+2. Verify your sending domain in Resend, then set `EMAIL_FROM` to an address on it (e.g. `CAPACITI Journey Tracker <support@yourdomain.org>`). Resend's test sender `onboarding@resend.dev` only delivers to your own Resend account address.
 3. Set `RESEND_API_KEY` and `EMAIL_FROM` on the host.
 
 Without a key, the app still works: every email is written to the server log (and recorded as `logged` in the `email_log` table) instead of being sent. Note that without email, users can only get a new password from an administrator.
@@ -47,7 +47,7 @@ Without a key, the app still works: every email is written to the server log (an
    - the build: `npm ci --include=dev && npm run build:css && npm run i18n`;
    - the start command: `npm run start:prod` (seeds demo data only if the database is empty, then starts the server);
    - `NODE_ENV=production`, a generated `JWT_SECRET`, and the demo flags.
-3. In the service's **Environment** tab, add the secrets: `DATABASE_URL`, and optionally `RESEND_API_KEY`, `EMAIL_FROM` and `ANTHROPIC_API_KEY`. Never commit them.
+3. In the service's **Environment** tab, add the secrets: `DATABASE_URL`, and optionally `RESEND_API_KEY`, `EMAIL_FROM` and `GEMINI_API_KEY`. Never commit them.
 4. Wait for the deploy, then open `/api/health`. The log line `Database: Postgres (DATABASE_URL)` confirms the persistent database is in use.
 
 ## Option B: Docker (Railway, Fly.io, any VPS)
@@ -79,7 +79,9 @@ Without `DATABASE_URL`, mount a volume at `/data` so the embedded database persi
 | `RESEND_API_KEY` | no | – | Sends email through Resend; without it emails are logged |
 | `EMAIL_FROM` | with Resend | `onboarding@resend.dev` | Sender on a domain verified in Resend |
 | `APP_URL` | no | Render's URL | Public address used in email links |
-| `ANTHROPIC_API_KEY` | no | – | Enables AI CV tailoring and the AI mock interviewer |
+| `GEMINI_API_KEY` | no | – | Enables AI CV tailoring and the AI mock interviewer (Google Gemini; free key from Google AI Studio) |
+| `GEMINI_MODEL` | no | `gemini-2.5-flash` | Main Gemini model |
+| `GEMINI_FALLBACK_MODEL` | no | `gemini-2.5-flash-lite` | Retried once when the main model is busy or out of quota |
 | `ALLOW_DB_RESET` | no | – | Must be `true` for `npm run db:reset` to wipe a `DATABASE_URL` database |
 
 ## Moving existing SQLite data to Postgres

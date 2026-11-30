@@ -43,12 +43,12 @@ async function nextEmployeeId(db, now = new Date()) {
   }
 }
 
-/** Replace a facilitator's stream assignments (names must be known streams). */
-async function setFacilitatorStreams(db, userId, streams) {
+/** Replace a TDC's or Tech Champ's stream assignments (names must be known streams). */
+async function setStaffStreams(db, userId, streams) {
   const known = require('../../config/options').streams;
   const clean = [...new Set(streams)].filter((s) => known.includes(s));
-  await db.run('DELETE FROM facilitator_streams WHERE user_id = ?', userId);
-  for (const s of clean) await db.run('INSERT INTO facilitator_streams (user_id, stream) VALUES (?, ?)', userId, s);
+  await db.run('DELETE FROM staff_streams WHERE user_id = ?', userId);
+  for (const s of clean) await db.run('INSERT INTO staff_streams (user_id, stream) VALUES (?, ?)', userId, s);
   return clean;
 }
 
@@ -75,9 +75,13 @@ async function createUser(db, u) {
       await t.run('INSERT INTO candidate_profiles (user_id, cohort, stream, mentor, tech_champ, supervisor, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
         id, u.cohort || null, u.stream || null, u.mentor || null, u.techChamp || null, u.supervisor || null, u.createdBy || id);
     } else {
-      await t.run('INSERT INTO staff_profiles (user_id, position, employee_id) VALUES (?, ?, ?)', id, u.position || null, u.employeeId || await nextEmployeeId(t));
+      await t.run('INSERT INTO staff_profiles (user_id, position, employee_id) VALUES (?, ?, ?)', id, u.position || null, u.role === 'host_company' ? null : u.employeeId || await nextEmployeeId(t));
     }
-    if (u.role === 'facilitator') await setFacilitatorStreams(t, id, u.streams || []);
+    if (['tdc', 'tech_champ'].includes(u.role)) await setStaffStreams(t, id, u.streams || []);
+    if (u.role === 'host_company') {
+      if (!u.company || u.company.trim().length < 2) throw badRequest('Enter the host company name', { fields: { company: 'Required for host company users' } });
+      await t.run('INSERT INTO host_profiles (user_id, company) VALUES (?, ?)', id, u.company.trim());
+    }
     return id;
   });
 }
@@ -94,7 +98,8 @@ async function getProfile(db, userId) {
   `, userId);
   if (!u) throw notFound('User not found');
   const out = shapeProfile(u);
-  if (u.role === 'facilitator') out.staff.streams = (await db.all('SELECT stream FROM facilitator_streams WHERE user_id = ? ORDER BY stream', userId)).map((r) => r.stream);
+  if (['tdc', 'tech_champ'].includes(u.role)) out.staff.streams = (await db.all('SELECT stream FROM staff_streams WHERE user_id = ? ORDER BY stream', userId)).map((r) => r.stream);
+  if (u.role === 'host_company') out.staff.company = (await db.one('SELECT company FROM host_profiles WHERE user_id = ?', userId))?.company || null;
   return out;
 }
 
@@ -197,27 +202,38 @@ async function notifications(db, user) {
     else if (b.role === 'candidate' && ['support', 'admin'].includes(user.role)) items.push({ type: 'birthday', tone: 'celebrate', title: `It's ${b.firstName}'s birthday today`, tkey: "It's {name}'s birthday today", vars: { name: b.firstName }, body: b.cohort ? `${b.cohort}${b.stream ? ` · ${b.stream}` : ''}` : 'Send them some love!', href: null });
   }
 
-  if (user.role === 'recruiter') {
-    const answered = await db.all("SELECT i.id, i.status, u.full_name FROM interview_requests i JOIN users u ON u.id = i.candidate_id WHERE i.recruiter_id = ? AND i.status IN ('accepted','declined') AND i.responded_at >= iso_shift('-7 days') ORDER BY i.responded_at DESC", user.id);
+  if (user.role === 'placement_specialist') {
+    const answered = await db.all("SELECT i.id, i.status, u.full_name FROM interview_requests i JOIN users u ON u.id = i.candidate_id WHERE i.specialist_id = ? AND i.status IN ('accepted','declined') AND i.responded_at >= iso_shift('-7 days') ORDER BY i.responded_at DESC", user.id);
     for (const r of answered) items.push({ type: 'interview', tone: r.status === 'accepted' ? 'ok' : 'info', title: `${r.full_name} ${r.status} your interview request`, tkey: r.status === 'accepted' ? '{name} accepted your interview request' : '{name} declined your interview request', vars: { name: r.full_name }, body: '', href: '/interviews' });
+    const fresh = await db.all("SELECT c.full_name FROM candidate_stages cs JOIN users c ON c.id = cs.candidate_id WHERE cs.stage = 'work_ready' AND cs.updated_at >= iso_shift('-7 days') AND c.is_active = 1 ORDER BY cs.updated_at DESC");
+    if (fresh.length) items.push({ type: 'pool', tone: 'celebrate', title: `${fresh.length} new Work Ready candidate${fresh.length > 1 ? 's' : ''} this week`, tkey: 'New Work Ready candidates this week: {n}', vars: { n: fresh.length }, body: fresh.slice(0, 3).map((r) => r.full_name).join(', '), href: '/talent-board' });
+    const fb = await db.all("SELECT c.full_name, hp.company FROM host_feedback f JOIN users c ON c.id = f.candidate_id LEFT JOIN host_profiles hp ON hp.user_id = f.host_id WHERE f.created_at >= iso_shift('-7 days') ORDER BY f.id DESC LIMIT 5");
+    for (const r of fb) items.push({ type: 'feedback', tone: 'info', title: `${r.company || 'A host company'} left feedback on ${r.full_name}`, tkey: '{company} left feedback on {name}', vars: { company: r.company || 'A host company', name: r.full_name }, body: '', href: '/talent-board' });
     return items;
   }
 
-  if (['facilitator', 'admin', 'support'].includes(user.role)) {
+  if (user.role === 'host_company') {
+    const fresh = await db.one("SELECT COUNT(*) AS n FROM candidate_stages cs JOIN candidate_portfolios p ON p.candidate_id = cs.candidate_id AND p.is_published = 1 WHERE cs.stage = 'work_ready' AND cs.updated_at >= iso_shift('-7 days')");
+    if (Number(fresh.n)) items.push({ type: 'pool', tone: 'celebrate', title: `${fresh.n} new Work Ready candidate${fresh.n > 1 ? 's' : ''} to view`, tkey: 'New Work Ready candidates this week: {n}', vars: { n: Number(fresh.n) }, body: '', href: '/talent-board' });
+    return items;
+  }
+
+  if (['tdc', 'tech_champ', 'admin', 'support'].includes(user.role)) {
     const stage = require('../stages/stage.service');
     const list = await stage.candidates(db, user);
     const ready = list.filter((c) => c.readyForReview || c.reviewRequested);
     if (ready.length) items.push({ type: 'review', tone: 'info', title: `${ready.length} candidate${ready.length > 1 ? 's' : ''} ready for a stage review`, tkey: 'Candidates ready for a stage review: {n}', bkey: 'Every exit criterion is evidenced, or the candidate asked for a review.', vars: { n: ready.length }, body: 'Every exit criterion is evidenced, or the candidate asked for a review.', href: '/stage-decisions' });
-    const placements = list.filter((c) => c.pendingPlacement).length;
-    if (placements) items.push({ type: 'placement', tone: 'info', title: `${placements} placement${placements > 1 ? 's' : ''} to confirm`, tkey: 'Placements to confirm: {n}', vars: { n: placements }, body: 'A recruiter reported a hire.', bkey: 'A recruiter reported a hire.', href: '/stage-decisions#placements' });
+    const kind = user.role === 'tech_champ' ? 'technical' : user.role === 'tdc' ? 'professional' : null;
+    const toSign = kind ? list.filter((c) => c.signoffs && !c.signoffs[kind]).length : 0;
+    if (toSign) items.push({ type: 'signoff', tone: 'info', title: `${toSign} candidate${toSign > 1 ? 's' : ''} in training without your ${kind} sign-off`, tkey: kind === 'technical' ? 'Candidates awaiting your technical sign-off: {n}' : 'Candidates awaiting your professional sign-off: {n}', vars: { n: toSign }, body: 'Work Ready needs both the technical and the professional sign-off.', bkey: 'Work Ready needs both the technical and the professional sign-off.', href: '/stage-decisions' });
     const stuck = list.filter((c) => c.overdue).length;
-    if (stuck) items.push({ type: 'stuck', tone: 'warn', title: `${stuck} candidate${stuck > 1 ? 's are' : ' is'} past the expected time in their stage`, tkey: 'Candidates past their stage target: {n}', vars: { n: stuck }, body: 'Check whether they need support.', bkey: 'Check whether they need support.', href: user.role === 'facilitator' ? '/facilitator' : user.role === 'admin' ? '/reports' : '/stage-decisions' });
+    if (stuck) items.push({ type: 'stuck', tone: 'warn', title: `${stuck} candidate${stuck > 1 ? 's are' : ' is'} past the expected time in their stage`, tkey: 'Candidates past their stage target: {n}', vars: { n: stuck }, body: 'Check whether they need support.', bkey: 'Check whether they need support.', href: ['tdc', 'tech_champ'].includes(user.role) ? '/coach' : user.role === 'admin' ? '/reports' : '/stage-decisions' });
     // Accessibility needs changed in the last 7 days (candidates this user can see).
     const ids = list.map((c) => c.id);
     const a11y = ids.length ? await db.all(`SELECT id, full_name FROM users WHERE id IN (${ids.map(() => '?').join(',')})
       AND accessibility_updated_at >= iso_shift('-7 days') AND accessibility <> '{}' ORDER BY accessibility_updated_at DESC`, ids) : [];
     for (const c of a11y) items.push({ type: 'accessibility', tone: 'info', title: `${c.full_name} updated their accessibility needs`, tkey: '{name} updated their accessibility needs', vars: { name: c.full_name }, body: 'Review and arrange accommodations.', bkey: 'Review and arrange accommodations.', href: `/candidates?id=${c.id}` });
-    if (user.role === 'facilitator') return items;
+    if (['tdc', 'tech_champ'].includes(user.role)) return items;
     const del = user.role === 'admin' ? await db.one("SELECT COUNT(*) n FROM deletion_requests WHERE status = 'open'") : { n: 0 };
     if (del.n) items.push({ type: 'privacy', tone: 'warn', title: `${del.n} account deletion request${del.n > 1 ? 's' : ''}`, tkey: 'Account deletion requests: {n}', vars: { n: del.n }, body: 'POPIA requests need a response.', bkey: 'POPIA requests need a response.', href: '/admin#privacy' });
   }
@@ -253,6 +269,6 @@ async function notifications(db, user) {
 }
 
 module.exports = {
-  generateTempPassword, createUser, setFacilitatorStreams, nextEmployeeId, EMPLOYEE_ID_RE, getProfile, updateCandidateProfile,
+  generateTempPassword, createUser, setStaffStreams, nextEmployeeId, EMPLOYEE_ID_RE, getProfile, updateCandidateProfile,
   birthdays, birthdayInfo, notifications,
 };

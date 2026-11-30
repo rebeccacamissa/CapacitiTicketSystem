@@ -166,7 +166,7 @@ export function createRoadmap(root, { editable = false, onToggleRequirement, onL
 
         ${m.decision ? `<div class="rounded-xl border border-purple/30 bg-purple/10 p-3 text-sm"><p class="text-xs font-semibold tracking-wide text-purple-30 uppercase">${t('Official stage decision')}</p>
           <p class="mt-1">${t('Approved by {name} on {date}', { name: esc(m.decision.by), date: fmtDate(m.decision.at) })}</p><p class="mt-1 text-xs text-white/65" translate="no">${esc(m.decision.reason)}</p></div>` : ''}
-        ${isCurrent && data.readyForReview ? `<p class="rounded-xl border border-ok/30 bg-ok/10 p-3 text-sm font-medium text-ok" role="status">${t('Every exit criterion is evidenced. Waiting for a facilitator to approve the next stage.')}</p>` : ''}
+        ${isCurrent && data.readyForReview ? `<p class="rounded-xl border border-ok/30 bg-ok/10 p-3 text-sm font-medium text-ok" role="status">${t('Every exit criterion is evidenced. Waiting for your coach to approve the next stage.')}</p>` : ''}
 
         ${blockers.length ? `
           <div class="rounded-xl border border-warn/30 bg-warn/10 p-4" role="note">
@@ -183,7 +183,7 @@ export function createRoadmap(root, { editable = false, onToggleRequirement, onL
 
         ${editable ? `
           <section><h4 class="text-sm font-semibold">Exit criteria (supporting evidence)</h4>
-            <p class="text-xs text-white/60">Tick to verify evidence. Evidence never changes the official stage: a facilitator approves that separately.</p>
+            <p class="text-xs text-white/60">Tick to verify evidence. Evidence never changes the official stage: the TDC or Tech Champ approves that separately.</p>
             <ul class="mt-2 space-y-1">${m.requirements.map(reqItem).join('')}</ul></section>` : `
           ${done.length ? `<section><h4 class="text-sm font-semibold">What you've completed</h4><ul class="mt-1 divide-y divide-white/10">${done.map(reqItem).join('')}</ul></section>` : ''}
           ${remaining.length ? `<section><h4 class="text-sm font-semibold">Remaining requirements</h4><ul class="mt-1 divide-y divide-white/10">${remaining.map(reqItem).join('')}</ul></section>`

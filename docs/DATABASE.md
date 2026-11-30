@@ -29,13 +29,16 @@ erDiagram
     users ||--o| candidate_stages : "official stage of"
     users ||--o{ stage_decisions : "decided for / decided by"
     programme_stages ||--o{ stage_decisions : "from / to"
-    users ||--o{ facilitator_streams : "facilitates"
+    users ||--o{ staff_streams : "TDC / Tech Champ covers"
+    users ||--o{ stage_signoffs : "signs off / is signed off"
+    users ||--o| host_profiles : "host company"
+    users ||--o{ host_feedback : "gives / receives feedback"
     users ||--o| candidate_portfolios : publishes
     users ||--o{ portfolio_items : "project links"
     users ||--o{ portfolio_files : "CV / project / certificate"
-    users ||--o{ recruiter_shortlist : "shortlists (recruiter / candidate)"
+    users ||--o{ shortlists : "shortlists (owner / candidate)"
     users ||--o{ interview_requests : "invites / is invited"
-    users ||--o{ placements : "reported hire"
+    users ||--o{ placements : "recorded placement"
     users ||--o{ review_requests : "asks for review"
     users ||--o| cv_profiles : "CV builder"
     users ||--o{ mock_interviews : practises
@@ -226,12 +229,34 @@ erDiagram
         TEXT to_stage FK
         TEXT direction "initial | forward | backward"
         INTEGER decided_by FK
+        TEXT decided_role "snapshot of the decider's role"
+        INTEGER is_override "admin emergency override"
         TEXT reason
         TEXT created_at
     }
-    facilitator_streams {
+    stage_signoffs {
+        INTEGER id PK
+        INTEGER candidate_id FK
+        TEXT kind "technical | professional"
+        INTEGER signed_by FK
+        TEXT signed_role
+        TEXT note
+        TEXT created_at
+    }
+    staff_streams {
         INTEGER user_id PK,FK
         TEXT stream PK
+    }
+    host_profiles {
+        INTEGER user_id PK,FK
+        TEXT company
+    }
+    host_feedback {
+        INTEGER id PK
+        INTEGER host_id FK
+        INTEGER candidate_id FK
+        INTEGER rating "1-5 or null"
+        TEXT feedback
     }
     portfolio_files {
         INTEGER id PK
@@ -243,8 +268,8 @@ erDiagram
         INTEGER size
         TEXT source "upload | ai_tailored"
     }
-    recruiter_shortlist {
-        INTEGER recruiter_id PK,FK
+    shortlists {
+        INTEGER owner_id PK,FK
         INTEGER candidate_id PK,FK
         TEXT note
     }
@@ -260,8 +285,8 @@ erDiagram
 | Ticketing core | `requests`, `request_messages`, `attachments`, `request_ratings`, `categories`, `priority_sla`, `reference_counters` | Requests, conversations, files, satisfaction ratings, SLA and reference numbers |
 | Workflow engine | `request_statuses`, `status_transitions`, `transition_overrides`, `audit_log` | The state machine whitelist, admin override tokens, and the immutable history |
 | Candidate journey | `milestones`, `milestone_requirements`, `candidate_requirement_progress` | One roadmap node per stage, and its exit criteria (supporting evidence) |
-| Official stages | `programme_stages`, `candidate_stages`, `stage_decisions`, `facilitator_streams` | The 5 official stages, each candidate's current stage (no row = Enrolled), the append-only stage audit trail, and which streams each facilitator approves |
-| Portfolio & recruiting | `candidate_portfolios`, `portfolio_items`, `portfolio_files`, `recruiter_shortlist`, `interview_requests`, `placements` | Published profile, project links, uploaded CV/project/certificate files, each recruiter's private shortlist, interview invitations, reported hires awaiting confirmation |
+| Official stages | `programme_stages`, `candidate_stages`, `stage_decisions`, `stage_signoffs`, `staff_streams` | The 5 official stages, each candidate's current stage (no row = Enrolled), the append-only stage audit trail (with the decider's role and any admin override), the append-only Work Ready sign-offs, and which streams each TDC and Tech Champ covers |
+| Portfolio & placement | `candidate_portfolios`, `portfolio_items`, `portfolio_files`, `shortlists`, `interview_requests`, `placements`, `host_profiles`, `host_feedback` | Profile (and whether it is visible to employers), project links, uploaded CV/project/certificate files, each Placement Specialist's or host's private shortlist, interviews arranged by Placement Specialists, recorded placements, host company details and their feedback |
 | Workflow helpers | `review_requests` | Candidate-requested stage reviews (one open per candidate) |
 | Career tools | `cv_profiles`, `mock_interviews` | CV builder data; practice interviews with answers and feedback |
 | Files | `file_blobs` | Contents of every uploaded or generated file (`BYTEA`), keyed by a random stored name, so files survive redeploys |
@@ -294,14 +319,20 @@ erDiagram
 | `trg_stage_decision_guard` (BEFORE INSERT on `stage_decisions`) | `STAGE_UNCHANGED`: can't decide the stage the candidate is already at. |
 | | `STAGE_STALE`: the decision must start from the candidate's current stage. |
 | | `STAGE_SKIP`: forward decisions move exactly one stage. |
-| | `STAGE_BACKWARD_ADMIN_ONLY`: only an active admin can move a candidate back. |
-| | `STAGE_NOT_AUTHORISED`: forward decisions need an active admin or a facilitator assigned to the candidate's stream. |
+| | `STAGE_ROLLBACK_NOT_AUTHORISED`: only an active admin or the candidate's stream TDC can move a candidate back; `STAGE_REASON_REQUIRED`: with a reason of 10+ characters. |
+| | `STAGE_NOT_AUTHORISED`: to In Training or Work Ready needs an admin or the stream's TDC or Tech Champ; to Placed or Completed needs an admin, a Placement Specialist or the stream's TDC. |
+| | `SIGNOFF_REQUIRED`: Work Ready needs current technical (Tech Champ) and professional (TDC) sign-offs, unless an admin sets `is_override = 1`. `STAGE_OVERRIDE_ADMIN_ONLY`: nobody else can set it. |
+| | Sets `decided_role` to the decider's role at the time. |
+| `trg_signoff_guard` (BEFORE INSERT on `stage_signoffs`) | `SIGNOFF_STAGE`: only while the candidate is In Training. `SIGNOFF_NOT_AUTHORISED`: technical from the stream's Tech Champ, professional from the stream's TDC. Sets `signed_role`. A sign-off counts only if given since the candidate last entered In Training. |
+| `trg_signoff_no_update`, `trg_signoff_no_delete` | Sign-offs are append-only. |
 | `trg_candidate_stage_insert`, `trg_candidate_stage_guard` | `STAGE_AUDIT_REQUIRED`: the official stage can only change to what the **latest stage decision** says, so there is no stage change without a who/when/why record. |
 | `trg_stage_decisions_no_update`, `trg_stage_decisions_no_delete` | The stage audit trail is append-only. |
 
-The reason is required by a `CHECK` (3–1000 characters); the API additionally requires 10+ characters for backward moves.
+The reason is required by a `CHECK` (3–1000 characters); rollbacks need 10+ characters (trigger), and the API also asks for 10+ characters to explain an emergency override.
 
-**Migration of older databases.** On start-up, a database with the old five milestones (screening, onboarding, training, work_ready, placed) is re-keyed in place: screening + onboarding become *Enrolled*, partner matching and the agreement move to *Work Ready*'s exit criteria, and *Completed* is added. Verified progress is kept. Each existing candidate then gets an official stage from their evidence, recorded as a system `initial` decision ("Imported from verified requirement progress") so the trail explains it. The `users` table is rebuilt once to allow the `facilitator` role.
+**Migration of older databases.** On start-up, a database with the old five milestones (screening, onboarding, training, work_ready, placed) is re-keyed in place: screening + onboarding become *Enrolled*, partner matching and the agreement move to *Work Ready*'s exit criteria, and *Completed* is added. Verified progress is kept. Each existing candidate then gets an official stage from their evidence, recorded as a system `initial` decision ("Imported from verified requirement progress") so the trail explains it. 
+
+**Role rename (Journey Tracker).** On start-up, older databases are migrated in place: `facilitator` → `tdc`, `recruiter` → `placement_specialist`, `facilitator_streams` → `staff_streams`, `recruiter_shortlist` → `shortlists` (`recruiter_id` → `owner_id`), and `recruiter_id` → `specialist_id` on `interview_requests` and `placements`. The `users.role` CHECK allows `candidate`, `support`, `admin`, `tdc`, `tech_champ`, `placement_specialist` and `host_company`.
 
 **Idempotency**
 - `UNIQUE (user_id, kind, ref)` on `xp_events` means XP can never be awarded twice for the same thing.
@@ -317,4 +348,4 @@ The schema itself inserts:
 - 11 categories, 5 of them blockers;
 - 5 official stages, and 5 roadmap milestones with 20 exit criteria (Enrolled 8, In Training 4, Work Ready 5, Placed 3, Completed none).
 
-`npm run db:reset` then loads demo users (including a facilitator for three streams and a recruiter), requests, evidence, stage decisions (inserted through the same triggers), ratings and feed posts. It drives every request through the real workflow code, so the audit trail is genuine.
+`npm run db:reset` then loads demo users (a TDC and a Tech Champ for three streams, a Placement Specialist and a host company), Work Ready sign-offs, an admin emergency override, a recorded placement, host shortlist and feedback, requests, evidence, stage decisions (inserted through the same triggers), ratings and feed posts. It drives every request through the real workflow code, so the audit trail is genuine.

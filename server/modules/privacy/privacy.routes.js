@@ -31,7 +31,7 @@ async function collect(db, userId) {
   user.avatar_config = safeJson(user.avatar_config, null);
   return {
     exportedAt: new Date().toISOString(),
-    notice: 'This file contains the personal information the CAPACITI Candidate Support portal holds about you (POPIA section 23). Uploaded file contents are listed by name; download them from your profile.',
+    notice: 'This file contains the personal information the CAPACITI Journey Tracker holds about you (POPIA section 23). Uploaded file contents are listed by name; download them from your profile.',
     account: user,
     candidateProfile: (await q('SELECT cohort, stream, mentor, tech_champ, supervisor, updated_at FROM candidate_profiles WHERE user_id = ?'))[0] || null,
     staffProfile: (await q('SELECT position, employee_id FROM staff_profiles WHERE user_id = ?'))[0] || null,
@@ -118,11 +118,11 @@ async function anonymise(t, userId) {
   await t.run('DELETE FROM portfolio_files WHERE candidate_id = ?', userId);
   for (const f of files) await t.run('DELETE FROM file_blobs WHERE stored_name = ?', f.stored_name);
   for (const table of ['candidate_portfolios', 'portfolio_items', 'cv_profiles', 'mock_interviews', 'review_requests']) await t.run(`DELETE FROM ${table} WHERE candidate_id = ?`, userId);
-  await t.run('DELETE FROM recruiter_shortlist WHERE candidate_id = ? OR recruiter_id = ?', userId, userId);
-  await t.run("UPDATE interview_requests SET status = 'withdrawn', message = '', candidate_note = NULL WHERE (candidate_id = ? OR recruiter_id = ?) AND status = 'pending'", userId, userId);
+  await t.run('DELETE FROM shortlists WHERE candidate_id = ? OR owner_id = ?', userId, userId);
+  await t.run("UPDATE interview_requests SET status = 'withdrawn', message = '', candidate_note = NULL WHERE (candidate_id = ? OR specialist_id = ?) AND status = 'pending'", userId, userId);
   await t.run('DELETE FROM feed_posts WHERE subject_id = ? OR author_id = ?', userId, userId);
   await t.run('DELETE FROM password_reset_tokens WHERE user_id = ?', userId);
-  await t.run('DELETE FROM facilitator_streams WHERE user_id = ?', userId);
+  await t.run('DELETE FROM staff_streams WHERE user_id = ?', userId);
 }
 
 router.post(

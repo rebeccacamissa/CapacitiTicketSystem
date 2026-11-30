@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 /**
  * Outgoing email via Resend (https://resend.com) using its REST API: no SDK needed.
  * Without RESEND_API_KEY, messages are written to the server log instead of sent,
@@ -17,12 +17,12 @@ function layout({ heading, lines = [], cta }) {
   return `<!doctype html><html><body style="margin:0;background:#f4f2fb;font-family:Arial,Helvetica,sans-serif;color:#1d2951">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
     <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-      <tr><td style="background:#1d2951;padding:20px 28px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:2px">CAPACITI</td></tr>
+      <tr><td style="background:#1d2951;padding:20px 28px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:2px">CAPACITI <span style="font-weight:normal;letter-spacing:0;font-size:14px;opacity:.8">Journey Tracker</span></td></tr>
       <tr><td style="padding:28px">
         <h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>
         ${lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${escapeHtml(l)}</p>`).join('')}
         ${cta ? `<p style="margin:24px 0"><a href="${escapeHtml(cta.href)}" style="background:#6115d0;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold;display:inline-block">${escapeHtml(cta.label)}</a></p>` : ''}
-        <p style="margin:24px 0 0;font-size:12px;color:#6b7280">You are receiving this because you have an account on the CAPACITI Candidate Support portal.</p>
+        <p style="margin:24px 0 0;font-size:12px;color:#6b7280">You are receiving this because you have an account on the CAPACITI Journey Tracker.</p>
       </td></tr>
     </table>
   </td></tr></table></body></html>`;

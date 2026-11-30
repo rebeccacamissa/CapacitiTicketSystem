@@ -68,14 +68,14 @@ document.getElementById('role-details').innerHTML = p.candidate
      <p class="self-center text-xs text-white/45 sm:col-span-2">Programme details are maintained by your support team. Ask Cammy or raise a request if something is wrong.</p>`
   : `${item('Position', p.staff?.position)}${item('Employee ID', p.staff?.employeeId)}`;
 
-// ---- Recruiter portfolio sharing ------------------------------------------
+// ---- Profile visibility to employers (host companies) ------------------------------------------
 if (user.role === 'candidate') {
   const section = document.getElementById('portfolio-sharing');
   const portfolioForm = document.getElementById('portfolio-form');
   const projectForm = document.getElementById('portfolio-project-form');
   const projectsList = document.getElementById('portfolio-projects');
   section.classList.remove('hidden');
-  let { portfolio } = await api('/recruiter/me');
+  let { portfolio } = await api('/talent/me');
 
   function renderProjects() {
     projectsList.innerHTML = portfolio.projects.map((project) => `
@@ -100,7 +100,7 @@ if (user.role === 'candidate') {
     const button = portfolioForm.querySelector('button');
     setBusy(button, true, 'Saving…');
     try {
-      ({ portfolio } = await api('/recruiter/me', { method: 'PATCH', body: {
+      ({ portfolio } = await api('/talent/me', { method: 'PATCH', body: {
         isPublished: portfolioForm.elements.isPublished.checked,
         headline: portfolioForm.elements.headline.value.trim(),
         summary: portfolioForm.elements.summary.value.trim(),
@@ -108,7 +108,7 @@ if (user.role === 'candidate') {
         githubUrl: portfolioForm.elements.githubUrl.value.trim() || undefined,
         cvUrl: portfolioForm.elements.cvUrl.value.trim() || undefined,
       } }));
-      toast(portfolio.isPublished ? 'Portfolio shared with recruiters' : 'Portfolio made private', 'success');
+      toast(portfolio.isPublished ? 'Profile visible to employers' : 'Profile hidden from employers', 'success');
     } catch (err) { toast(err.message, 'error'); }
     setBusy(button, false);
   });
@@ -118,13 +118,13 @@ if (user.role === 'candidate') {
     const button = projectForm.querySelector('button');
     setBusy(button, true, 'Adding…');
     try {
-      await api('/recruiter/me/projects', { method: 'POST', body: {
+      await api('/talent/me/projects', { method: 'POST', body: {
         title: projectForm.elements.title.value.trim(),
         description: projectForm.elements.description.value.trim(),
         projectUrl: projectForm.elements.projectUrl.value.trim() || undefined,
         evidenceUrl: projectForm.elements.evidenceUrl.value.trim() || undefined,
       } });
-      ({ portfolio } = await api('/recruiter/me'));
+      ({ portfolio } = await api('/talent/me'));
       renderProjects();
       projectForm.reset();
       toast('Project added', 'success');
@@ -136,8 +136,8 @@ if (user.role === 'candidate') {
     const button = e.target.closest('[data-delete-project]');
     if (!button) return;
     try {
-      await api(`/recruiter/me/projects/${button.dataset.deleteProject}`, { method: 'DELETE' });
-      ({ portfolio } = await api('/recruiter/me'));
+      await api(`/talent/me/projects/${button.dataset.deleteProject}`, { method: 'DELETE' });
+      ({ portfolio } = await api('/talent/me'));
       renderProjects();
       toast('Project removed', 'success');
     } catch (err) { toast(err.message, 'error'); }

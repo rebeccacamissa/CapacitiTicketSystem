@@ -12,7 +12,7 @@ const { tr } = require('../../i18n');
 const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (text, words) => words.some((w) => (w.includes(' ') ? text.includes(w) : new RegExp(`\\b${w}`).test(text)));
 
-const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', recruiter: '/recruiter', facilitator: '/facilitator' };
+const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', tdc: '/coach', tech_champ: '/coach', placement_specialist: '/talent', host_company: '/talent' };
 
 const KW = {
   greet: /^(hi|hello|hey|hiya|howzit|yo|sawubona|sanibonani|molo|molweni|hallo|haai|dumela|dumelang|thobela|good (morning|afternoon|evening)|goeie(more| more|middag|naand))\b/,
@@ -56,8 +56,10 @@ const SUGGEST = {
   candidate: ['Show me around', 'Where am I on my journey?', 'Check my requests', 'Accessibility options', 'Who is my mentor?', 'I need help with data'],
   support: ['Show me around', 'What is in my queue?', 'Explain the workflow', 'How do I update a candidate?', 'Accessibility options'],
   admin: ['Show me around', 'How do I add a user?', 'Show unassigned tickets', 'Explain the workflow', 'Accessibility options'],
-  recruiter: ['Show me around', 'Find work-ready talent', 'Browse candidate profiles', 'View shared portfolios', 'Accessibility options'],
-  facilitator: ['Show me around', 'Who is ready for review?', 'How do stage decisions work?', 'Accessibility options'],
+  tdc: ['Show me around', 'Who is ready for review?', 'How do stage decisions work?', 'Accessibility options'],
+  tech_champ: ['Show me around', 'Who is ready for review?', 'How do stage decisions work?', 'Accessibility options'],
+  placement_specialist: ['Show me around', 'Find work-ready talent', 'Browse candidate profiles', 'How do placements work?', 'Accessibility options'],
+  host_company: ['Show me around', 'Find work-ready talent', 'Browse candidate profiles', 'Accessibility options'],
 };
 
 async function reply(db, user, rawMessage) {
@@ -112,17 +114,17 @@ async function reply(db, user, rawMessage) {
   }
 
   if (has(text, KW.feed)) {
-    if (user.role === 'recruiter') return out(T('Candidate projects and supporting evidence are available from the portfolios shared with your recruiter account.'), [act('Browse portfolios', '/portfolios')]);
+    if (['placement_specialist', 'host_company'].includes(user.role)) return out(T('Candidate projects and supporting evidence are on the Portfolios page.'), [act('Browse portfolios', '/portfolios')]);
     return out(T('The **Cohort feed** shows announcements from your programme team, milestone celebrations, new badges and birthdays. React to posts to cheer people on.'), [act('Open the feed', '/feed')]);
   }
 
   if (has(text, KW.palette)) {
-    if (user.role === 'recruiter') return out(T('Search published candidate talent by name, email or skills on the talent board.'), [act('Explore talent board', '/talent-board')]);
+    if (['placement_specialist', 'host_company'].includes(user.role)) return out(T('Search Work Ready candidates by name or skills on the talent board.'), [act('Explore talent board', '/talent-board')]);
     return out(T('Press **Ctrl + K** (or **Cmd + K** on a Mac) anywhere to search requests, jump to pages and run quick actions. Press **?** to see every keyboard shortcut.'), [], { command: { type: 'palette' } });
   }
 
   if (has(text, KW.nav)) {
-    return out(T('Each role has its own home:\n• **Candidate**: Dashboard (journey, tickets, birthday, profile)\n• **Support / Manager**: Support dashboard (queue, workload, candidates)\n• **Admin**: Control centre (users, roles, categories, analytics)\n• **Recruiter**: Talent board, candidate profiles and published portfolios\n\nUse the menu to move around. In demo mode, the **Preview as** switcher in the top bar jumps between roles.'),
+    return out(T('Each role has its own home:\n• **Candidate**: Dashboard (journey, tickets, birthday, profile)\n• **Support / Manager**: Support dashboard (queue, workload, candidates)\n• **Admin**: Control centre (users, roles, categories, analytics)\n• **Talent Development Coach / Tech Champ**: Coach dashboard, sign-offs and stage approvals\n• **Placement Specialist**: Work Ready pool, interviews and placements\n• **Host Company**: Work Ready candidates who chose to be visible, shortlist and feedback\n\nUse the menu to move around. In demo mode, the **Preview as** switcher in the top bar jumps between roles.'),
       [act('Go to my home', HOME[user.role])]);
   }
 
@@ -130,19 +132,22 @@ async function reply(db, user, rawMessage) {
     return out(T("Every request moves through these steps:\n**Open**, **Assigned**, **In Progress**, then **Waiting for Candidate** while we need information from you, **Resolved** and **Closed**.\nIf a fix didn't work, a resolved or closed request can be **Reopened**. The system blocks skipped steps, so nothing gets lost."));
   }
 
-  if (user.role === 'facilitator') {
+  if (['tdc', 'tech_champ'].includes(user.role)) {
     if (has(text, ['ready', 'review', 'waiting', 'approve'])) {
       const ready = (await require('../stages/stage.service').candidates(db, user)).filter((c) => c.readyForReview || c.reviewRequested);
       if (!ready.length) return out(T('Nobody in your streams is ready for a stage review yet.'), [act('Open stage approvals', '/stage-decisions')]);
       const lines = ready.map((c) => `• **${c.fullName}**: ${T(c.stageLabel)} → ${T(c.nextStage.label)}`);
       return out(`${T('Ready for a stage review: {n}', { n: ready.length })}\n${lines.join('\n')}`, [act('Open stage approvals', '/stage-decisions')]);
     }
-    return out(T('Stage decisions move a candidate one step at a time: Enrolled, In Training, Work Ready, Placed, Completed. You approve forward steps for candidates in your streams, with a reason. Only an administrator can move someone back. Every decision is recorded in the stage audit trail.'), [act('Open stage approvals', '/stage-decisions'), act('Candidate evidence', '/candidates')]);
+    return out(T('Stage decisions move a candidate one step at a time: Enrolled, In Training, Work Ready, Placed, Completed. Work Ready needs two sign-offs: technical from the Tech Champ and professional from the Talent Development Coach. Only the TDC or an administrator can move someone back, with a written reason. Every decision is recorded in the stage audit trail with who made it and their role.'), [act('Open stage approvals', '/stage-decisions'), act('Candidate evidence', '/candidates')]);
   }
 
-  if (user.role === 'recruiter') {
+  if (['placement_specialist', 'host_company'].includes(user.role)) {
+    if (user.role === 'placement_specialist' && has(text, ['placement', 'placed', 'interview', 'hire'])) {
+      return out(T('Arrange interviews from a candidate profile. When a candidate is hired, record the placement there: it moves them from Work Ready to Placed and is recorded in the stage audit trail.'), [act('Open interviews', '/interviews'), act('Explore talent board', '/talent-board')]);
+    }
     if (has(text, ['talent', 'search', 'work ready', 'work-ready', 'stream'])) {
-      return out(T('The **Talent board** searches published candidate portfolios by name, email or skills, and filters by stream and programme stage.'), [act('Explore talent board', '/talent-board')]);
+      return out(T('The **Talent board** searches Work Ready candidates by name or skills, and filters by stream and cohort.'), [act('Explore talent board', '/talent-board')]);
     }
     if (has(text, ['profile', 'credential', 'candidate'])) {
       return out(T('Candidate profiles include only information candidates chose to share, plus their verified programme credentials.'), [act('Browse candidate profiles', '/candidate-profiles')]);
@@ -150,8 +155,8 @@ async function reply(db, user, rawMessage) {
     if (has(text, ['portfolio', 'project', 'github', 'cv', 'evidence'])) {
       return out(T('The **Portfolios** page collects published student projects, evidence, GitHub links and CV documents.'), [act('Browse portfolios', '/portfolios')]);
     }
-    return out(T("I can help you explore candidate information that has been shared with recruiters. I can't access support tickets or private candidate profiles."), [
-      act('Open recruiter overview', '/recruiter'),
+    return out(T("I can help you explore Work Ready candidates. I can't access support tickets or private candidate records."), [
+      act('Open talent overview', '/talent'),
       act('Explore talent board', '/talent-board'),
     ]);
   }
@@ -172,7 +177,7 @@ async function reply(db, user, rawMessage) {
       const left = m.requirements.filter((r) => !r.completed).map((r) => `• ${T(r.label)}`);
       let msg = left.length
         ? `${T('Your official stage is **{milestone}** (step {step} of 5) and you are {pct}% through the programme. To be ready for the next stage:', { milestone: T(m.title), step: rm.activeIndex + 1, pct: rm.percentComplete })}\n${left.join('\n')}`
-        : T('Your official stage is **{milestone}** (step {step} of 5) and every exit criterion is evidenced. Your facilitator can now review you for the next stage.', { milestone: T(m.title), step: rm.activeIndex + 1 });
+        : T('Your official stage is **{milestone}** (step {step} of 5) and every exit criterion is evidenced. Your coach can now review you for the next stage.', { milestone: T(m.title), step: rm.activeIndex + 1 });
       if (rm.blockers.length) msg += `\n\n${T('You also have {n} open support cases that could affect your progress.', { n: rm.blockers.length })}`;
       return out(msg, [act('View my roadmap', '/dashboard#roadmap')]);
     }

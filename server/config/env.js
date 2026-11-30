@@ -28,5 +28,5 @@ module.exports = {
   appUrl: (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, ''),
   // Email via Resend. Without RESEND_API_KEY, emails are written to the server log instead.
   resendApiKey: process.env.RESEND_API_KEY || '',
-  emailFrom: process.env.EMAIL_FROM || 'CAPACITI Support <onboarding@resend.dev>',
+  emailFrom: process.env.EMAIL_FROM || 'CAPACITI Journey Tracker <onboarding@resend.dev>',
 };

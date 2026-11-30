@@ -1,8 +1,8 @@
 <p align="center"><img src="public/assets/logo-full.png" alt="CAPACITI, a division of UVU Africa" height="64"></p>
 
-<h1 align="center">CAPACITI Candidate Support & Service Request System</h1>
+<h1 align="center">CAPACITI Journey Tracker</h1>
 
-<p align="center">A secure, accessible, multilingual support platform. It takes candidates' support requests from "I need help" to "resolved", with a workflow that is enforced by the database itself.</p>
+<p align="center">A secure, accessible, multilingual platform that tracks each CAPACITI candidate through five official stages (Enrolled → In Training → Work Ready → Placed → Completed), with Work Ready dual sign-off, an audited stage trail, a Work Ready talent pool for placement and host companies, and a support desk whose workflow is enforced by the database itself.</p>
 
 <p align="center">
   <b>Live app:</b> <a href="https://YOUR-APP.onrender.com">https://YOUR-APP.onrender.com</a> ·
@@ -28,11 +28,11 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | **Requests** | Automatic `REQ-2026-0001` references, SLA due dates by priority, search, filters, sorting, pagination, attachments with real file-type checks, internal notes, and 1–5 star satisfaction ratings |
 | **Candidate journey** | Animated 5-milestone roadmap (Screening → Onboarding → Training → Work Ready → Internship) with requirement tracking and alerts when open support cases may affect progress |
 | **Dashboards** | Support dashboard (queue, workload, 14-day trend, category and priority breakdowns, overdue cases, satisfaction) and admin control centre |
-| **Recruiter workspace** | Opt-in talent board, candidate profiles with verified programme credentials, published project portfolios and documents, and a private saved shortlist; recruiters cannot access support tickets |
-| **Official stages & facilitators** | Enrolled → In Training → Work Ready → Placed → Completed. Facilitators approve the next stage for their streams, one step at a time, with a reason; only admins can move a candidate back. Every decision is in an append-only stage audit trail, enforced by database triggers. Admin pipeline by stage and stream |
-| **Portfolio documents & AI CV tailoring** | Secure CV / project / certificate uploads, portfolio cards on the candidate dashboard, and an optional, consent-based AI assistant (Claude) that tailors a CV to a job without adding anything that isn't already true |
-| **Recruiter tools** | Talent search by skills, cohort, stage and documents; interview requests that candidates accept or decline; hire reports that a facilitator confirms as an official Placed decision; shortlist export to CSV and PDF |
-| **Facilitator workflow** | Approval inbox for batch stage approvals with one shared note; candidate-requested reviews; evidence documents linked to checklist items; target days per stage with "past target" flags |
+| **Seven roles** | Candidate, Talent Development Coach (TDC), Tech Champ, Support / Manager, Administrator, Placement Specialist and Host Company, aligned with the *CAPACITI Journey Tracker* research. See [docs/USER-ROLES.md](docs/USER-ROLES.md) |
+| **Official stages & sign-offs** | Enrolled → In Training → Work Ready → Placed → Completed. The stream's TDC or Tech Champ approves In Training and Work Ready; **Work Ready needs a technical sign-off (Tech Champ) and a professional sign-off (TDC)**, which an admin can override alone in an emergency (logged). Placement Specialists (or the TDC) approve Placed and Completed. Only the TDC or an admin can roll back, with a reason. Every decision is in an append-only stage audit trail with the decider's role, enforced by database triggers |
+| **Portfolio documents & AI CV tailoring** | Secure CV / project / certificate uploads, portfolio cards on the candidate dashboard, and an optional, consent-based AI assistant (Google Gemini) that tailors a CV to a job without adding anything that isn't already true |
+| **Placement & host companies** | Placement Specialists work the cross-cohort Work Ready pool: talent search by skills, cohort and documents, interviews that candidates accept or decline, and recorded placements that make the official Placed decision. Host companies see only Work Ready candidates who chose to be visible (no contact details), keep a private shortlist and leave feedback; the Placement Specialist arranges interviews |
+| **Coach workflow** | Coach dashboard with sign-offs owed; approval inbox for batch stage approvals with one shared note; candidate-requested reviews; evidence documents linked to checklist items; target days per stage with "past target" flags |
 | **Career tools** | Guided CV builder that produces a clean PDF; interview practice with an AI interviewer (or a question bank when AI is off); a "What's next" card on the roadmap |
 | **Reports & privacy** | Programme reports (time per stage, placement rate by stream and cohort, time to placement) with CSV exports; stage audit trail as CSV or PDF; POPIA tools: download my data, deletion requests handled by an admin, a privacy notice at first sign-in |
 | **Accounts & email** | Password reset by email (single-use, 30-minute links), email notifications through Resend, and a production mode with demo shortcuts switched off |
@@ -53,7 +53,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | Database | PostgreSQL (Neon in production via `DATABASE_URL`; embedded PGlite for local development and tests), with foreign keys, CHECK constraints, PL/pgSQL triggers, row locks and explicit transactions. Uploaded files are stored in the database. |
 | Security | `bcryptjs`, `jsonwebtoken`, `helmet`, `cookie-parser`, `dotenv` |
 | Avatars | DiceBear (Avataaars by Pablo Stanley; toonHead by Johan Melin, CC BY 4.0) |
-| Testing | Node's built-in test runner (47 end-to-end API tests on an in-memory Postgres database) |
+| Testing | Node's built-in test runner (60 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
 
 ## Quick start
 
@@ -69,12 +69,14 @@ npm start                   # builds the CSS, then serves http://localhost:3000
 | Role | Email | Password |
 |---|---|---|
 | Candidate | **Rebecca Adams** `rebecca@capaciti.org.za` (supervisor Liyabona, tech champ Omphile, mentor Shadley). More candidates: `sipho@`, `zanele@`, `kagiso@`, `amahle@` at `example.com` | `Capaciti@2026` |
-| Facilitator | **Liyabona**, Talent Development Coach (Supervisor): `liyabona@capaciti.org.za` | `Capaciti@2026` |
-| Support | **Bradley**, IT Support Coordinator · **Eudene**, LAN & Desktop Support (FIT Team) · **Omphile**, Software Lead Tech Champ & Tech Mentor · **Tarryn**, Scrum Master (`<name>@capaciti.org.za`) | `Capaciti@2026` |
+| Talent Development Coach | **Liyabona**, Talent Development Coach (Supervisor): `liyabona@capaciti.org.za` | `Capaciti@2026` |
+| Tech Champ | **Omphile**, Software Lead Tech Champ & Tech Mentor: `omphile@capaciti.org.za` | `Capaciti@2026` |
+| Support | **Bradley**, IT Support Coordinator · **Eudene**, LAN & Desktop Support (FIT Team) · **Tarryn**, Scrum Master (`<name>@capaciti.org.za`) | `Capaciti@2026` |
 | Administrator | **Bianca**, Lead Talent Development Coach · **Shadley**, Tech Delivery Manager & Tech Mentor | `Capaciti@2026` |
-| Recruiter | **Ehrin**, Placement Specialist: `ehrin@capaciti.org.za` | `Capaciti@2026` |
+| Placement Specialist | **Ehrin**, Placement Specialist: `ehrin@capaciti.org.za` | `Capaciti@2026` |
+| Host Company | **Thandi Khumalo**, Talent Acquisition Lead, Ubuntu Analytics: `thandi@ubuntuanalytics.co.za` | `Capaciti@2026` |
 
-The one-click demo buttons and the "Preview as" switcher use Rebecca, Liyabona, Bradley, Bianca and Ehrin.
+The one-click demo buttons and the "Preview as" switcher use Rebecca, Liyabona, Omphile, Bradley, Bianca, Ehrin and Thandi.
 
 | Script | Purpose |
 |---|---|

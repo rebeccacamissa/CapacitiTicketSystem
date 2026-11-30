@@ -1,4 +1,4 @@
-// Recruiter shortlist toggle. The shortlist is private: saved per recruiter on the server.
+// Shortlist toggle for Placement Specialists and host companies. Private: saved per user on the server.
 import { api } from '../api.js';
 import { esc, toast, t } from '../ui.js';
 import { icon } from '../icons.js';
@@ -19,8 +19,8 @@ export function wireShortlist(root, onChange = () => {}) {
     const on = b.dataset.on === 'true';
     b.disabled = true;
     try {
-      if (on) await api(`/recruiter/shortlist/${id}`, { method: 'DELETE' });
-      else await api(`/recruiter/shortlist/${id}`, { method: 'PUT', body: {} });
+      if (on) await api(`/talent/shortlist/${id}`, { method: 'DELETE' });
+      else await api(`/talent/shortlist/${id}`, { method: 'PUT', body: {} });
       toast(on ? t('Removed from your shortlist') : t('Added to your shortlist'), 'success');
       onChange(id, !on);
     } catch (err) { toast(err.message, 'error'); }

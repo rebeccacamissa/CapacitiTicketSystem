@@ -9,15 +9,19 @@ import { t, translateDom, LANGS, getLang, loadLanguage, setLanguage } from './i1
 import { applyA11y, announce, initShortcuts, initVoiceInput, openA11yPanel } from './a11y.js';
 
 export { icon };
-export const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', recruiter: '/recruiter', facilitator: '/facilitator' };
-const ROLE_LABEL_EN = { candidate: 'Candidate', support: 'Support / Manager', admin: 'Administrator', recruiter: 'Recruiter', facilitator: 'Facilitator' };
+export const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', tdc: '/coach', tech_champ: '/coach', placement_specialist: '/talent', host_company: '/talent' };
+const ROLE_LABEL_EN = { candidate: 'Candidate', support: 'Support / Manager', admin: 'Administrator', tdc: 'Talent Development Coach', tech_champ: 'Tech Champ', placement_specialist: 'Placement Specialist', host_company: 'Host Company' };
+/** Roles with a focused workspace (no ticket search palette). */
+const FOCUSED = ['tdc', 'tech_champ', 'placement_specialist', 'host_company'];
 export const ROLE_LABEL = new Proxy(ROLE_LABEL_EN, { get: (o, k) => t(o[k]) });
 const ROLE_BLURB = {
   candidate: 'Your journey, requests and profile',
   support: 'Ticket queue, workload and candidate records',
   admin: 'Users, roles, categories and analytics',
-  recruiter: 'Shared candidate talent and portfolios',
-  facilitator: 'Stage reviews and evidence for your streams',
+  tdc: 'Professional sign-offs, stage approvals and rollbacks for your streams',
+  tech_champ: 'Technical sign-offs and stage approvals for your streams',
+  placement_specialist: 'Work Ready pool, interviews and placements',
+  host_company: 'Work Ready candidates who chose to be visible'
 };
 
 const NAV = {
@@ -41,14 +45,26 @@ const NAV = {
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
   ],
-  recruiter: [
-    ['Recruiter workspace', [['/recruiter', 'Overview', 'home'], ['/talent-board', 'Talent board', 'search'], ['/candidate-profiles', 'Candidate profiles', 'users'], ['/portfolios', 'Portfolios', 'folder'], ['/shortlist', 'My shortlist', 'star'], ['/interviews', 'Interviews', 'calendar']]],
+  placement_specialist: [
+    ['Placement workspace', [['/talent', 'Overview', 'home'], ['/talent-board', 'Work Ready pool', 'search'], ['/candidate-profiles', 'Candidate profiles', 'users'], ['/portfolios', 'Portfolios', 'folder'], ['/shortlist', 'My shortlist', 'star'], ['/interviews', 'Interviews', 'calendar']]],
+    ['Placements', [['/stage-decisions', 'Placements & stages', 'flag']]],
     ['Me', [['/profile', 'Profile & privacy', 'user']]],
   ],
-  facilitator: [
-    ['Dashboard', [['/facilitator', 'My streams', 'home']]],
-    ['Reviews', [['/stage-decisions', 'Stage approvals', 'flag'], ['/candidates', 'Candidate evidence', 'users']]],
+  host_company: [
+    ['Talent', [['/talent', 'Overview', 'home'], ['/talent-board', 'Work Ready candidates', 'search'], ['/candidate-profiles', 'Candidate profiles', 'users'], ['/shortlist', 'My shortlist', 'star']]],
+    ['Me', [['/profile', 'Profile & privacy', 'user']]],
+  ],
+  tdc: [
+    ['Dashboard', [['/coach', 'My streams', 'home']]],
+    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/candidates', 'Candidate evidence', 'users']]],
     ['Insight', [['/reports', 'Stream reports', 'chart'], ['/interviews', 'Interview requests', 'calendar']]],
+    ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
+    ['Me', [['/profile', 'Profile & avatar', 'user']]],
+  ],
+  tech_champ: [
+    ['Dashboard', [['/coach', 'My streams', 'home']]],
+    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/candidates', 'Candidate evidence', 'users']]],
+    ['Insight', [['/interviews', 'Interview requests', 'calendar']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
   ],
@@ -125,7 +141,7 @@ function showPrivacyNotice() {
       <h2 id="privacy-title" class="mt-3 text-xl">${t('How we use your information')}</h2>
       <div class="mt-3 space-y-2 text-sm text-white/75">
         <p>${t('CAPACITI uses the information in this portal to support you through the programme: your profile, requests, programme progress and the documents you upload.')}</p>
-        <p>${t('Programme staff see what they need for their role. Recruiters only see your portfolio if you choose to share it, and you can stop sharing at any time.')}</p>
+        <p>${t('Programme staff see what they need for their role. Host companies only see your profile once you are Work Ready and choose to make it visible, and you can hide it at any time.')}</p>
         <p>${t('AI features (CV tailoring and interview practice) are optional and only send your information to the AI service when you agree each time.')}</p>
         <p>${t('Under POPIA you can download all your data, ask us to correct it, or ask for your account to be deleted, from your Profile page.')}</p>
       </div>
@@ -171,12 +187,12 @@ function buildShell(user, demoMode) {
       <nav class="mt-4 flex-1 overflow-y-auto pl-3 -ml-3" aria-label="Main" data-tour="nav">${navHtml}</nav>
       <div class="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-2.5">
         <a href="/profile#avatar" aria-label="${t('Edit your avatar')}" data-side-avatar>${avatarHtml({ name: user.fullName, avatar: user.avatar, id: user.id }, 'h-10 w-10 text-sm', 'transition hover:scale-110')}</a>
-        <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">${esc(user.fullName)}</p><p class="truncate text-xs text-white/50">${esc(user.email)}</p>${['recruiter', 'facilitator'].includes(user.role) ? `<p class="mt-0.5 text-[0.6rem] font-semibold tracking-wider text-salmon-50">ROLE / ${user.role.toUpperCase()}</p>` : ''}</div>
+        <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">${esc(user.fullName)}</p><p class="truncate text-xs text-white/50">${esc(user.email)}</p>${FOCUSED.includes(user.role) ? `<p class="mt-0.5 truncate text-[0.6rem] font-semibold uppercase tracking-wider text-salmon-50">${esc(ROLE_LABEL[user.role])}</p>` : ''}</div>
         <button type="button" data-logout class="rounded-xl p-2 text-white/60 transition hover:bg-salmon/20 hover:text-salmon-50" aria-label="${t('Sign out')}" title="${t('Sign out')}">${icon('logout')}</button>
       </div>
     </div>`;
 
-  const demoBtns = (cls) => ['candidate', 'support', 'admin', 'recruiter', 'facilitator'].map((r) => `<button type="button" data-demo-role="${r}" aria-pressed="${r === user.role}" class="${cls} ${r === user.role ? 'bg-gradient-to-r from-purple to-salmon text-snow shadow' : 'text-white/60 hover:bg-white/10 hover:text-white'}">${t({ candidate: 'Candidate', support: 'Manager', admin: 'Admin', recruiter: 'Recruiter', facilitator: 'Facilitator' }[r])}</button>`).join('');
+  const demoBtns = (cls) => ['candidate', 'tdc', 'tech_champ', 'support', 'admin', 'placement_specialist', 'host_company'].map((r) => `<button type="button" data-demo-role="${r}" aria-pressed="${r === user.role}" title="${esc(ROLE_LABEL[r])}" class="${cls} ${r === user.role ? 'bg-gradient-to-r from-purple to-salmon text-snow shadow' : 'text-white/60 hover:bg-white/10 hover:text-white'}">${t({ candidate: 'Candidate', tdc: 'TDC', tech_champ: 'Tech Champ', support: 'Manager', admin: 'Admin', placement_specialist: 'Placement', host_company: 'Host' }[r])}</button>`).join('');
 
   const shell = document.createElement('div');
   shell.innerHTML = `
@@ -193,7 +209,7 @@ function buildShell(user, demoMode) {
             <p class="hidden truncate text-xs text-white/50 sm:block"><span data-clock>${esc(subtitle)}</span>
               <span class="ml-2 inline-flex items-center gap-1 align-middle" data-live title="${t('Live updates')}"><span class="h-1.5 w-1.5 rounded-full bg-white/30" data-live-dot></span><span data-live-text>${t('Connecting')}</span></span></p>
           </div>
-          ${!['recruiter', 'facilitator'].includes(user.role) ? `<button type="button" data-tour="search" data-open-palette class="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/55 transition hover:border-white/25 hover:text-white md:flex" aria-label="${t('Search')} (Ctrl+K)">
+          ${!FOCUSED.includes(user.role) ? `<button type="button" data-tour="search" data-open-palette class="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/55 transition hover:border-white/25 hover:text-white md:flex" aria-label="${t('Search')} (Ctrl+K)">
             ${icon('search', 'h-4 w-4')}<span>${t('Search')}</span><kbd class="ml-3 rounded-md border border-white/15 px-1.5 text-[0.65rem]">Ctrl K</kbd>
           </button>
           <button type="button" data-open-palette class="rounded-xl p-2.5 text-white/80 hover:bg-white/10 md:hidden" aria-label="${t('Search')}">${icon('search')}</button>` : ''}
@@ -233,14 +249,14 @@ function buildShell(user, demoMode) {
   wireShell(user, demoMode);
   loadNotifications();
   loadLevel();
-  if (user.role !== 'recruiter') loadBirthdayBanner(user);
+  if (!['placement_specialist', 'host_company'].includes(user.role)) loadBirthdayBanner(user);
   startLive();
   onLive('notify', loadNotifications);
   onLive('xp', loadLevel);
   initVoiceInput();
   initShortcuts(user, {
     home: HOME[user.role],
-    palette: ['recruiter', 'facilitator'].includes(user.role) ? () => {} : togglePalette,
+    palette: FOCUSED.includes(user.role) ? () => {} : togglePalette,
     cammy: () => document.getElementById('cammy-toggle')?.click(),
     theme: () => document.getElementById('theme-toggle').click(),
     a11y: () => document.getElementById('a11y-btn').click(),

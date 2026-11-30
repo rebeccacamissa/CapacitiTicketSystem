@@ -24,7 +24,7 @@ async function refresh() {
 export async function initPortfolioDocs(root) {
   root.innerHTML = `
     <h3 class="text-lg">Documents</h3>
-    <p class="mt-1 text-sm text-white/60">Upload your CV, project evidence and certificates (PDF, Word, images or text, up to 5 MB each). Recruiters can open them only while your portfolio is shared.</p>
+    <p class="mt-1 text-sm text-white/60">Upload your CV, project evidence and certificates (PDF, Word, images or text, up to 5 MB each). Host companies can open them only while you are Work Ready and your profile is visible to employers.</p>
     <ul data-files class="mt-3 space-y-2" aria-live="polite"></ul>
     <form data-upload class="mt-4 grid gap-3 sm:grid-cols-[10rem_1fr_1fr_auto]" novalidate>
       <div><label for="doc-kind" class="field-label">Type</label>
@@ -139,7 +139,7 @@ export async function initCvTailor(root) {
         <textarea id="tl-desc" name="jobDescription" rows="4" maxlength="6000" class="field" placeholder="Paste the job description so the AI knows what to emphasise."></textarea></div>
       <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm">
         <input name="consent" type="checkbox" class="mt-0.5 h-4 w-4 accent-salmon">
-        <span>I agree to send this CV and job information to the AI service (Anthropic's Claude) to create a draft. It is not used to make decisions about me, and nothing is saved until I choose to save it.<p class="field-error" data-error-for="consent"></p></span>
+        <span>I agree to send this CV and job information to the AI service (Google Gemini) to create a draft. It is not used to make decisions about me, and nothing is saved until I choose to save it.<p class="field-error" data-error-for="consent"></p></span>
       </label>
       <div class="flex justify-end"><button class="btn btn-primary btn-shine">${icon('sparkle', 'h-4 w-4')}Create tailored draft</button></div>
     </form>

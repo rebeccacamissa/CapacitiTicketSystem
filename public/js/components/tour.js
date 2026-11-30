@@ -38,21 +38,38 @@ const STEPS = {
     { el: 'categories', title: 'Categories', body: 'Configure request categories. "Blocker" categories show as support intervention on candidate roadmaps.' },
     ...COMMON_END,
   ],
-  recruiter: [
+  placement_specialist: [
     ...COMMON_START,
-    { el: 'talent-hero', title: 'Talent discovery', body: 'Start here to explore candidates who have chosen to share their profiles and portfolios with recruiters.' },
-    { el: 'recruiter-kpis', title: 'Your talent pool', body: 'See how many profiles are visible, who is work ready or placed, and how many streams are active.' },
+    { el: 'talent-hero', title: 'The Work Ready pool', body: 'Every Work Ready candidate across all cohorts, including those not yet visible to employers. Arrange interviews and record placements from a candidate profile.' },
+    { el: 'talent-kpis', title: 'Your pool at a glance', body: 'Who is Work Ready now, who has not made their profile visible yet, who is placed, and interviews waiting for an answer.' },
+    { el: 'talent-feedback', title: 'Host company feedback', body: 'Feedback that host companies leave on candidates appears here, so you can follow up.' },
     ...COMMON_END,
   ],
-  facilitator: [
+  host_company: [
     ...COMMON_START,
-    { el: 'fac-kpis', title: 'Your streams at a glance', body: 'Candidates in your streams, who is waiting for a stage review, and who is work ready.' },
-    { el: 'fac-review', title: 'Ready for review', body: 'These candidates have every exit criterion evidenced. Open one to approve their next stage, with a reason.' },
-    { el: 'fac-list', title: 'Every candidate in your streams', body: 'Official stage and evidence progress for each candidate. Stages move one step at a time, and every decision is recorded.' },
+    { el: 'talent-hero', title: 'Work Ready candidates', body: 'You see CAPACITI candidates who are Work Ready and chose to make their profile visible to employers.' },
+    { el: 'talent-kpis', title: 'At a glance', body: 'Visible candidates, your private shortlist and the feedback you have shared.' },
+    { el: 'talent-feedback', title: 'Your feedback', body: 'Leave feedback on a candidate profile. Your CAPACITI Placement Specialist uses it and arranges the interviews.' },
+    ...COMMON_END,
+  ],
+  tdc: [
+    ...COMMON_START,
+    { el: 'fac-kpis', title: 'Your streams at a glance', body: 'Candidates in your streams, sign-offs waiting for you, and who is ready for a stage review.' },
+    { el: 'fac-signoff', title: 'Your professional sign-off', body: 'Work Ready needs two sign-offs: technical from the Tech Champ and professional from you. Give yours from the sign-offs page.' },
+    { el: 'fac-review', title: 'Ready for review', body: 'These candidates have every exit criterion evidenced or asked for a review. Approve their next stage with a reason. You can also move a candidate back, with a written reason.' },
+    { el: 'fac-list', title: 'Every candidate in your streams', body: 'Official stage, sign-offs and evidence for each candidate. Every decision is recorded with who made it and their role.' },
+    ...COMMON_END,
+  ],
+  tech_champ: [
+    ...COMMON_START,
+    { el: 'fac-kpis', title: 'Your streams at a glance', body: 'Candidates in your streams, sign-offs waiting for you, and who is ready for a stage review.' },
+    { el: 'fac-signoff', title: 'Your technical sign-off', body: 'Work Ready needs two sign-offs: technical from you and professional from the Talent Development Coach.' },
+    { el: 'fac-review', title: 'Ready for review', body: 'These candidates have every exit criterion evidenced or asked for a review. Approve their next stage with a reason.' },
+    { el: 'fac-list', title: 'Every candidate in your streams', body: 'Official stage, sign-offs and evidence for each candidate. Every decision is recorded.' },
     ...COMMON_END,
   ],
 };
-const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', recruiter: '/recruiter', facilitator: '/facilitator' };
+const HOME = { candidate: '/dashboard', support: '/insights', admin: '/admin', tdc: '/coach', tech_champ: '/coach', placement_specialist: '/talent', host_company: '/talent' };
 
 let running = false;
 

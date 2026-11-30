@@ -3,12 +3,12 @@
  * AI CV tailoring (optional feature).
  *
  * Rewrites a candidate's CV for a job they are interested in WITHOUT exaggerating:
- * Claude may only reorder, re-emphasise and rephrase what the CV already says. It
+ * The AI may only reorder, re-emphasise and rephrase what the CV already says. It
  * returns the tailored text, a list of every change with the original wording, and
  * the job requirements the CV does not evidence (reported as gaps, never added).
  * Nothing is saved until the candidate has reviewed the result.
  *
- * Needs ANTHROPIC_API_KEY on the server. Without it the feature reports itself as
+ * Needs GEMINI_API_KEY on the server. Without it the feature reports itself as
  * unavailable and the rest of the portfolio works as normal.
  */
 const ai = require('../../services/ai');
@@ -50,7 +50,7 @@ const SCHEMA = {
   },
 };
 
-/** Build the CV content block: PDFs go to Claude as documents, text as text. */
+/** Build the CV content block: PDFs go to the AI as documents, text as text. */
 /** Numbers in the output that never appear in a text CV: a cheap extra check against invented metrics. */
 function numbersNotInOriginal(original, tailored) {
   const nums = (s) => new Set((s.match(/\d[\d,.%]*/g) || []).map((n) => n.replace(/[.,]+$/, '')));

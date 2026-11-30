@@ -37,7 +37,7 @@ let typingDraft = '';
 
 function render({ request: r, messages, allowedNext, attachments, rating }, history) {
   typingDraft = document.getElementById('reply')?.value || typingDraft;
-  document.title = `${r.reference} · CAPACITI Support`;
+  document.title = `${r.reference} · CAPACITI Journey Tracker`;
   content.innerHTML = `
   <div class="grid gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">

@@ -68,23 +68,30 @@ async function main() {
   }
 
   // CAPACITI team (demo). Staff dates of birth are not stored: real staff details stay private.
-  const staff = (name, email, role, position) => addUser(name, email, role, null, { position, employeeId: nextEmployeeId() });
+  const staff = (name, email, role, position) => addUser(name, email, role, null, { position, employeeId: role === 'host_company' ? null : nextEmployeeId() });
   let empSeq = 0;
   function nextEmployeeId() { empSeq += 1; return `CAP-EMP-${new Date().getFullYear()}-${String(empSeq).padStart(4, '0')}`; }
-  const liyabona = await staff('Liyabona', 'liyabona@capaciti.org.za', 'facilitator', 'Talent Development Coach (Supervisor)');
+  const liyabona = await staff('Liyabona', 'liyabona@capaciti.org.za', 'tdc', 'Talent Development Coach (Supervisor)');
   const bradley = await staff('Bradley', 'bradley@capaciti.org.za', 'support', 'IT Support Coordinator');
   const eudene = await staff('Eudene', 'eudene@capaciti.org.za', 'support', 'LAN & Desktop Support (FIT Team)');
-  const omphile = await staff('Omphile', 'omphile@capaciti.org.za', 'support', 'Software Lead Tech Champ & Tech Mentor');
+  const omphile = await staff('Omphile', 'omphile@capaciti.org.za', 'tech_champ', 'Software Lead Tech Champ & Tech Mentor');
   const tarryn = await staff('Tarryn', 'tarryn@capaciti.org.za', 'support', 'Scrum Master');
   const bianca = await staff('Bianca', 'bianca@capaciti.org.za', 'admin', 'Lead Talent Development Coach');
   const shadley = await staff('Shadley', 'shadley@capaciti.org.za', 'admin', 'Tech Delivery Manager & Tech Mentor');
-  const ehrin = await staff('Ehrin', 'ehrin@capaciti.org.za', 'recruiter', 'Placement Specialist');
+  const ehrin = await staff('Ehrin', 'ehrin@capaciti.org.za', 'placement_specialist', 'Placement Specialist');
+  // A host company hiring contact (external partner: no CAPACITI employee ID).
+  const thandi = await staff('Thandi Khumalo', 'thandi@ubuntuanalytics.co.za', 'host_company', 'Talent Acquisition Lead');
+  await db.run('INSERT INTO host_profiles (user_id, company) VALUES (?, ?)', thandi.id, 'Ubuntu Analytics');
   await db.run("INSERT INTO employee_id_counters (year, last_value) VALUES (?, ?) ON CONFLICT (year) DO UPDATE SET last_value = GREATEST(employee_id_counters.last_value, EXCLUDED.last_value)", new Date().getFullYear(), empSeq);
-  // Liyabona (Talent Development Coach) approves stage decisions for these streams.
-  for (const stream of ['Software Development', 'Data Science & Analytics', 'Cybersecurity']) await db.run('INSERT INTO facilitator_streams (user_id, stream) VALUES (?, ?)', liyabona.id, stream);
+  // Liyabona (Talent Development Coach) and Omphile (Tech Champ) cover these streams:
+  // professional and technical sign-offs, and stage approvals.
+  for (const stream of ['Software Development', 'Data Science & Analytics', 'Cybersecurity']) {
+    await db.run('INSERT INTO staff_streams (user_id, stream) VALUES (?, ?)', liyabona.id, stream);
+    await db.run('INSERT INTO staff_streams (user_id, stream) VALUES (?, ?)', omphile.id, stream);
+  }
   const fac = liyabona;
   const admin = bianca;
-  const rec = ehrin;
+
   const team = { supervisor: 'Liyabona', techChamp: 'Omphile', mentor: 'Shadley' };
   const c1 = await addUser('Rebecca Adams', 'rebecca@capaciti.org.za', 'candidate', dobIn(9, 2001), { cohort: '2026 Cohort 1 · Cape Town', stream: 'Software Development', ...team });
   const c2 = await addUser('Sipho Ndlovu', 'sipho@example.com', 'candidate', dobIn(0, 2002), { cohort: '2026 Cohort 1 · Johannesburg', stream: 'Data Science & Analytics', ...team, gender: 'male', avatar: { v: 2, art: 'classic', look: 'tactical', skin: '614335', hair: 'shortFlat', hairColor: '2c1b18', hatColor: '4b5320', facialHair: 'beardLight', clothing: 'hoodie', clothesColor: '4b5320', graphic: 'skullOutline', accessory: 'wayfarers', accessoryColor: '151613', bg: 'camo' } });
@@ -127,8 +134,8 @@ async function main() {
     'Could someone review my CV before the work-readiness workshop next week?', 4);
   await make(c2, 'Attendance', 'Urgent', 'Attendance marked absent while on approved leave',
     'I was on approved family responsibility leave on 3 and 4 November but am showing as absent.', 10, [
-      { assign: omphile, by: omphile },
-      { to: 'In Progress', by: omphile, note: 'Checking the leave register with Liyabona.' },
+      { assign: tarryn, by: tarryn },
+      { to: 'In Progress', by: tarryn, note: 'Checking the leave register with Liyabona.' },
     ]);
   await make(c2, 'Assessments', 'High', 'Request re-assessment for Module 4',
     'My Module 4 assessment submission failed to upload before the deadline due to load-shedding.', 60);
@@ -152,7 +159,7 @@ async function main() {
     ]);
   await make(c3, 'Course content', 'Medium', 'Clarification on capstone brief',
     'The capstone brief mentions an API integration — is a public API acceptable?', 2, [
-      { assign: omphile, by: omphile, note: 'Curriculum question: confirming with the delivery team.' },
+      { assign: tarryn, by: tarryn, note: 'Curriculum question: confirming with Omphile (Tech Champ).' },
     ]);
 
   // Roadmap evidence (exit criteria) ------------------------------------------------
@@ -174,23 +181,31 @@ async function main() {
 
   // Official stage decisions, through the same database triggers as live decisions,
   // backdated for a realistic trail.
-  async function decide(candidate, to, actor, reason, daysAgo) {
+  async function decide(candidate, to, actor, reason, daysAgo, override = 0) {
     const from = (await db.one('SELECT stage FROM candidate_stages WHERE candidate_id = ?', candidate.id))?.stage || 'enrolled';
     await db.tx(async (t) => {
-      await t.run("INSERT INTO stage_decisions (candidate_id, from_stage, to_stage, direction, decided_by, reason, created_at) VALUES (?, ?, ?, 'forward', ?, ?, iso_shift('-' || ? || ' days'))",
-        candidate.id, from, to, actor.id, reason, daysAgo);
+      await t.run("INSERT INTO stage_decisions (candidate_id, from_stage, to_stage, direction, decided_by, reason, is_override, created_at) VALUES (?, ?, ?, 'forward', ?, ?, ?, iso_shift('-' || ? || ' days'))",
+        candidate.id, from, to, actor.id, reason, override, daysAgo);
       const { changes } = await t.run("UPDATE candidate_stages SET stage = ?, updated_at = iso_shift('-' || ? || ' days') WHERE candidate_id = ?", to, daysAgo, candidate.id);
       if (!changes) await t.run("INSERT INTO candidate_stages (candidate_id, stage, updated_at) VALUES (?, ?, iso_shift('-' || ? || ' days'))", candidate.id, to, daysAgo);
     });
   }
   await decide(c1, 'training', fac, 'Onboarding complete: contract signed, laptop and platform access confirmed, orientation attended.', 70);
   await decide(c2, 'training', fac, 'All enrolment documents verified and orientation attended.', 90);
-  await decide(c2, 'work_ready', fac, 'Passed every assessment with 92% attendance; capstone dashboard submitted.', 25);
+  // Work Ready sign-offs (technical: Tech Champ; professional: TDC), backdated.
+  const signoff = (candidate, kind, by, note, daysAgo) => db.run("INSERT INTO stage_signoffs (candidate_id, kind, signed_by, note, created_at) VALUES (?, ?, ?, ?, iso_shift('-' || ? || ' days'))", candidate.id, kind, by.id, note, daysAgo);
+  await signoff(c2, 'technical', omphile, 'Capstone dashboard reviewed: clean SQL and a clear Python analysis.', 28);
+  await signoff(c2, 'professional', liyabona, 'Interview-ready: CV approved, mock interview passed, 92% attendance.', 27);
+  await decide(c2, 'work_ready', fac, 'Both sign-offs given. Passed every assessment with 92% attendance; capstone dashboard submitted.', 25);
+  await signoff(c1, 'technical', omphile, 'Core modules complete and the portal prototype passes review.', 2);
   await decide(c3, 'training', shadley, 'Enrolment checklist complete.', 130);
-  await decide(c3, 'work_ready', shadley, 'Capstone deployed and all assessments passed.', 70);
-  await decide(c3, 'placed', shadley, 'Matched with a corporate partner and internship agreement signed.', 12);
+  // Cloud Engineering has no Tech Champ or TDC assigned yet, so an admin used the logged emergency override.
+  await decide(c3, 'work_ready', shadley, '[Emergency override of sign-offs] Cloud Engineering had no Tech Champ or TDC assigned; capstone deployed and all assessments passed.', 70, 1);
+  await decide(c3, 'placed', ehrin, 'Placed: Cloud Support Intern at Cape Cloud Co. Internship agreement signed.', 12);
+  await db.run("INSERT INTO placements (candidate_id, specialist_id, company, role_title, start_date, note, status, handled_by, handled_at, created_at) VALUES (?, ?, 'Cape Cloud Co', 'Cloud Support Intern', ?, 'Internship agreement signed.', 'confirmed', ?, iso_shift('-12 days'), iso_shift('-12 days'))",
+    c3.id, ehrin.id, new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10), ehrin.id);
 
-  // Portfolios published for the recruiter preview --------------------------------------
+  // Profiles visible to employers (host companies see Work Ready ones only) --------------------------------------
   const savePortfolio = (id, headline, summary, skills) => db.run('INSERT INTO candidate_portfolios (candidate_id, is_published, headline, summary, skills) VALUES (?, 1, ?, ?, ?)', id, headline, summary, JSON.stringify(skills));
   await savePortfolio(c1.id, 'Software developer in training', 'Building accessible web applications and learning through practical projects.', ['JavaScript', 'HTML', 'CSS', 'Accessibility']);
   await savePortfolio(c2.id, 'Work-ready data analyst', 'Turns real-world questions into clear, useful data insights.', ['Python', 'SQL', 'Data visualisation']);
@@ -209,14 +224,15 @@ async function main() {
   const cvReq = await db.one("SELECT mr.id FROM milestone_requirements mr JOIN milestones m ON m.id = mr.milestone_id WHERE m.key = 'work_ready' AND mr.sort_order = 1");
   await db.run('UPDATE candidate_requirement_progress SET file_id = ? WHERE candidate_id = ? AND requirement_id = ?', cv.id, c2.id, cvReq.id);
 
-  // Newer workflows: a review request, an interview request and a placement to confirm.
+  // Newer workflows: a review request, interviews, and host-company shortlist and feedback.
   await db.run("INSERT INTO review_requests (candidate_id, stage, note, created_at) VALUES (?, 'training', ?, iso_shift('-1 days'))", c1.id, 'I think I have finished my core modules. Could you check my evidence?');
-  await db.run("INSERT INTO interview_requests (recruiter_id, candidate_id, company, role_title, message, proposed_at, mode, created_at) VALUES (?, ?, 'Ubuntu Analytics', 'Junior Data Analyst', 'We liked your attendance analysis project and would love to chat.', ?, 'online', iso_shift('-2 hours'))",
-    rec.id, c2.id, new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10) + 'T10:00');
-  await db.run("INSERT INTO interview_requests (recruiter_id, candidate_id, company, role_title, message, mode, status, candidate_note, responded_at, created_at) VALUES (?, ?, 'Cape Cloud Co', 'Cloud Support Intern', 'Your deployment project stood out.', 'in-person', 'accepted', 'Thank you, I look forward to it!', iso_shift('-10 days'), iso_shift('-14 days'))",
-    rec.id, c3.id);
-  await db.run("INSERT INTO placements (candidate_id, recruiter_id, company, role_title, start_date, note, created_at) VALUES (?, ?, 'Ubuntu Analytics', 'Junior Data Analyst', ?, 'Offer accepted after second interview.', iso_shift('-1 hours'))",
-    c2.id, rec.id, new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+  await db.run("INSERT INTO interview_requests (specialist_id, candidate_id, company, role_title, message, proposed_at, mode, created_at) VALUES (?, ?, 'Ubuntu Analytics', 'Junior Data Analyst', 'We liked your attendance analysis project and would love to chat.', ?, 'online', iso_shift('-2 hours'))",
+    ehrin.id, c2.id, new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10) + 'T10:00');
+  await db.run("INSERT INTO interview_requests (specialist_id, candidate_id, company, role_title, message, mode, status, candidate_note, responded_at, created_at) VALUES (?, ?, 'Cape Cloud Co', 'Cloud Support Intern', 'Your deployment project stood out.', 'in-person', 'accepted', 'Thank you, I look forward to it!', iso_shift('-10 days'), iso_shift('-14 days'))",
+    ehrin.id, c3.id);
+  await db.run("INSERT INTO shortlists (owner_id, candidate_id, note) VALUES (?, ?, 'Strong SQL. Ask Ehrin to set up a second interview.')", thandi.id, c2.id);
+  await db.run("INSERT INTO host_feedback (host_id, candidate_id, rating, feedback, created_at) VALUES (?, ?, 4, 'Impressive attendance analysis project. We would like to see more experience with dashboards in Power BI.', iso_shift('-3 hours'))", thandi.id, c2.id);
+  await db.run("INSERT INTO shortlists (owner_id, candidate_id, note) VALUES (?, ?, 'Pitch to Ubuntu Analytics and Cape Cloud Co.')", ehrin.id, c2.id);
 
   // ---- Engagement: XP, badges, ratings, feed -----------------------------------------
   for (const row of await db.all('SELECT candidate_id, requirement_id FROM candidate_requirement_progress')) await gamify.award(db, row.candidate_id, 'requirement', row.requirement_id);
@@ -235,7 +251,7 @@ async function main() {
   }
 
   await db.run("INSERT INTO feed_posts (kind, author_id, cohort, body, created_at) VALUES ('announcement', ?, NULL, ?, iso_shift('-2 days'))",
-    admin.id, 'Welcome to the new CAPACITI Support portal! Meet Cammy, your assistant in the corner. She can walk you through everything.');
+    admin.id, 'Welcome to the CAPACITI Journey Tracker! Meet Cammy, your assistant in the corner. She can walk you through everything.');
   await db.run("INSERT INTO feed_posts (kind, author_id, cohort, body, created_at) VALUES ('announcement', ?, ?, ?, iso_shift('-5 hours'))",
     tarryn.id, '2026 Cohort 1 · Cape Town', 'Reminder: capstone project check-ins are this Thursday at 10:00 in the Woodstock lab. Bring your progress board.');
   await gamify.award(db, tarryn.id, 'announcement');
@@ -243,14 +259,15 @@ async function main() {
   console.log('Seed complete.\n');
   console.table([
     { name: 'Rebecca Adams', role: 'candidate', email: 'rebecca@capaciti.org.za' },
-    { name: 'Liyabona', role: 'facilitator', title: 'Talent Development Coach (Supervisor)', email: 'liyabona@capaciti.org.za' },
+    { name: 'Liyabona', role: 'tdc', title: 'Talent Development Coach (Supervisor)', email: 'liyabona@capaciti.org.za' },
     { name: 'Bradley', role: 'support', title: 'IT Support Coordinator', email: 'bradley@capaciti.org.za' },
     { name: 'Eudene', role: 'support', title: 'LAN & Desktop Support (FIT Team)', email: 'eudene@capaciti.org.za' },
-    { name: 'Omphile', role: 'support', title: 'Software Lead Tech Champ & Tech Mentor', email: 'omphile@capaciti.org.za' },
+    { name: 'Omphile', role: 'tech_champ', title: 'Software Lead Tech Champ & Tech Mentor', email: 'omphile@capaciti.org.za' },
     { name: 'Tarryn', role: 'support', title: 'Scrum Master', email: 'tarryn@capaciti.org.za' },
     { name: 'Bianca', role: 'admin', title: 'Lead Talent Development Coach', email: 'bianca@capaciti.org.za' },
     { name: 'Shadley', role: 'admin', title: 'Tech Delivery Manager & Tech Mentor', email: 'shadley@capaciti.org.za' },
-    { name: 'Ehrin', role: 'recruiter', title: 'Placement Specialist', email: 'ehrin@capaciti.org.za' },
+    { name: 'Ehrin', role: 'placement_specialist', title: 'Placement Specialist', email: 'ehrin@capaciti.org.za' },
+    { name: 'Thandi Khumalo', role: 'host_company', title: 'Talent Acquisition Lead, Ubuntu Analytics', email: 'thandi@ubuntuanalytics.co.za' },
   ]);
   console.log(`All demo passwords: ${PASSWORD}`);
   void c5; void c4;

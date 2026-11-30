@@ -1,16 +1,20 @@
 'use strict';
 /**
- * Official stage decisions.
+ * Official stage decisions (CAPACITI Journey Tracker).
  *
  * Rules (checked here for friendly errors, and again by database triggers so a raw
  * SQL write cannot bypass them):
- *   - forward moves go one step at a time, approved by an admin or the candidate's
- *     stream facilitator;
- *   - a decision to the stage the candidate is already at is rejected;
- *   - backward moves are admin-only and need a written reason;
- *   - every change is recorded in the append-only stage_decisions trail.
+ *   - stages move forward one step at a time; a decision to the current stage is rejected;
+ *   - Enrolled -> In Training: admin, or the candidate's stream TDC or Tech Champ;
+ *   - In Training -> Work Ready: admin, TDC or Tech Champ, and BOTH sign-offs: technical
+ *     (Tech Champ) and professional (TDC). An admin may override the sign-offs alone in
+ *     an emergency; the override is flagged in the audit trail;
+ *   - Work Ready -> Placed, Placed -> Completed: admin, a Placement Specialist or the TDC;
+ *   - rollbacks: admin or the candidate's TDC, with a written reason (10+ characters);
+ *   - every decision is recorded in the append-only stage_decisions trail with the
+ *     decider's role at the time.
  */
-const { AppError, badRequest, forbidden, conflict, notFound } = require('../../utils/AppError');
+const { AppError, badRequest, forbidden, conflict } = require('../../utils/AppError');
 const { avatarOf } = require('../avatar/catalog');
 const rules = require('./stage.rules');
 const bus = require('../../realtime/bus');
@@ -18,11 +22,57 @@ const email = require('../../services/email');
 
 const BACKWARD_REASON_MIN = 10;
 const DAY_MS = 86_400_000;
+const DECIDERS = ['admin', 'tdc', 'tech_champ', 'placement_specialist'];
 
-async function decide(db, { candidateId, toStage, reason, actor }) {
-  if (!['admin', 'facilitator', 'support'].includes(actor.role)) throw forbidden('Only an admin, a support coach or a facilitator can make stage decisions');
+async function inStream(db, user, candidateId) {
+  if (!rules.STREAM_SCOPED.includes(user.role)) return false;
+  const c = await db.one('SELECT stream FROM candidate_profiles WHERE user_id = ?', candidateId);
+  return !!c && (await rules.staffStreams(db, user.id)).includes(c.stream);
+}
+
+/** Friendly pre-check of who may approve a forward move to `toStage` (the trigger enforces it too). */
+async function assertMayApprove(db, actor, candidateId, toStage) {
+  if (actor.role === 'admin') return;
+  const scoped = await inStream(db, actor, candidateId);
+  const ok = ['training', 'work_ready'].includes(toStage)
+    ? scoped && ['tdc', 'tech_champ'].includes(actor.role)
+    : actor.role === 'placement_specialist' || (scoped && actor.role === 'tdc');
+  if (!ok) {
+    const who = ['training', 'work_ready'].includes(toStage) ? 'the candidate\'s Talent Development Coach or Tech Champ' : 'a Placement Specialist or the candidate\'s Talent Development Coach';
+    throw new AppError(403, 'STAGE_NOT_AUTHORISED', `This stage is approved by ${who}`);
+  }
+}
+
+/** Current Work Ready sign-offs (only those given since the candidate entered In Training). */
+async function signoffStatus(db, candidateId) {
+  const since = (await db.one('SELECT updated_at FROM candidate_stages WHERE candidate_id = ?', candidateId))?.updated_at || '0';
+  const rows = await db.all(`SELECT s.kind, s.note, s.created_at AS "at", u.full_name AS "by", s.signed_role AS "role"
+    FROM stage_signoffs s JOIN users u ON u.id = s.signed_by
+    WHERE s.candidate_id = ? AND s.created_at >= ? ORDER BY s.id DESC`, candidateId, since);
+  return { technical: rows.find((r) => r.kind === 'technical') || null, professional: rows.find((r) => r.kind === 'professional') || null };
+}
+
+async function signOff(db, { candidateId, kind, note, actor }) {
+  if (!['technical', 'professional'].includes(kind)) throw badRequest('Choose a technical or professional sign-off');
+  const need = kind === 'technical' ? 'tech_champ' : 'tdc';
+  if (actor.role !== need) {
+    throw new AppError(403, 'SIGNOFF_NOT_AUTHORISED', kind === 'technical' ? 'The technical sign-off is given by the Tech Champ' : 'The professional sign-off is given by the Talent Development Coach');
+  }
+  await rules.assertCanSeeCandidate(db, actor, candidateId);
+  if (await rules.currentStage(db, candidateId) !== 'training') throw conflict('SIGNOFF_STAGE', 'Work Ready sign-offs are given while a candidate is In Training');
+  const status = await signoffStatus(db, candidateId);
+  if (status[kind]) throw conflict('SIGNOFF_EXISTS', `The ${kind} sign-off has already been given by ${status[kind].by}`);
+  await db.run('INSERT INTO stage_signoffs (candidate_id, kind, signed_by, note) VALUES (?, ?, ?, ?)', candidateId, kind, actor.id, String(note || '').trim());
+  bus.publish([candidateId], 'progress', {});
+  bus.publish('staff', 'people', {});
+  return signoffStatus(db, candidateId);
+}
+
+async function decide(db, { candidateId, toStage, reason, actor, override = false }) {
+  if (!DECIDERS.includes(actor.role)) throw forbidden('You are not authorised to make stage decisions');
   const cand = await rules.assertCanSeeCandidate(db, actor, candidateId);
   if (!cand.is_active) throw conflict('CANDIDATE_INACTIVE', 'This candidate account is deactivated');
+  if (override && actor.role !== 'admin') throw new AppError(403, 'STAGE_OVERRIDE_ADMIN_ONLY', 'Only an administrator can override the Work Ready sign-offs');
 
   const all = await rules.stages(db);
   const order = Object.fromEntries(all.map((s) => [s.key, s.sortOrder]));
@@ -40,16 +90,31 @@ async function decide(db, { candidateId, toStage, reason, actor }) {
       throw conflict('STAGE_SKIP', `Stages move one step at a time. The next stage is ${next.label}.`);
     }
     if (direction === 'backward') {
-      if (actor.role !== 'admin') throw new AppError(403, 'STAGE_BACKWARD_ADMIN_ONLY', 'Only an administrator can move a candidate back a stage');
+      if (!(actor.role === 'admin' || (actor.role === 'tdc' && await inStream(t, actor, candidateId)))) {
+        throw new AppError(403, 'STAGE_ROLLBACK_NOT_AUTHORISED', 'Only an administrator or the candidate\'s Talent Development Coach can move a candidate back');
+      }
       if (text.length < BACKWARD_REASON_MIN) {
         throw badRequest('Explain why the candidate is moving back a stage', { fields: { reason: `Write at least ${BACKWARD_REASON_MIN} characters` } });
       }
+    } else {
+      await assertMayApprove(t, actor, candidateId, toStage);
+      if (toStage === 'work_ready') {
+        const so = await signoffStatus(t, candidateId);
+        if (!(so.technical && so.professional) && !override) {
+          const missing = [!so.technical && 'technical (Tech Champ)', !so.professional && 'professional (TDC)'].filter(Boolean).join(' and ');
+          throw conflict('SIGNOFF_REQUIRED', `Work Ready needs both sign-offs. Missing: ${missing}.`, { signoffs: so });
+        }
+        if (override && text.length < BACKWARD_REASON_MIN) {
+          throw badRequest('Explain the emergency override', { fields: { reason: `Write at least ${BACKWARD_REASON_MIN} characters` } });
+        }
+      }
     }
     if (text.length < 3) throw badRequest('Give a reason for this decision', { fields: { reason: 'A reason is required' } });
+    const useOverride = override && direction === 'forward' && toStage === 'work_ready' ? 1 : 0;
 
     const id = await t.insert(`
-      INSERT INTO stage_decisions (candidate_id, from_stage, to_stage, direction, decided_by, reason) VALUES (?, ?, ?, ?, ?, ?)
-    `, candidateId, fromStage, toStage, direction, actor.id, text);
+      INSERT INTO stage_decisions (candidate_id, from_stage, to_stage, direction, decided_by, reason, is_override) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `, candidateId, fromStage, toStage, direction, actor.id, useOverride ? `[Emergency override of sign-offs] ${text}` : text, useOverride);
     const { changes } = await t.run('UPDATE candidate_stages SET stage = ?, updated_at = now_iso() WHERE candidate_id = ?', toStage, candidateId);
     if (!changes) await t.run('INSERT INTO candidate_stages (candidate_id, stage) VALUES (?, ?)', candidateId, toStage);
     // A decision answers any open review request.
@@ -77,7 +142,7 @@ async function afterDecision(db, out) {
       `Your official CAPACITI stage is now ${decision.toLabel} (previously ${decision.fromLabel}).`,
       `Reason from ${decision.decidedBy}: ${decision.reason}`,
     ],
-    cta: { label: 'Open my roadmap', href: email.link('/dashboard#roadmap') },
+    cta: { label: 'Open my journey', href: email.link('/dashboard#roadmap') },
   });
 }
 
@@ -100,11 +165,14 @@ async function batchDecide(db, { candidateIds, reason, actor }) {
   return results;
 }
 
+const ROLE_TITLE = { admin: 'Administrator', tdc: 'Talent Development Coach', tech_champ: 'Tech Champ', placement_specialist: 'Placement Specialist', support: 'Support', candidate: 'Candidate', host_company: 'Host Company' };
+
 const DECISION_SQL = `
   SELECT d.id, d.candidate_id AS "candidateId", c.full_name AS "candidateName", cp.stream, cp.cohort,
          d.from_stage AS "fromStage", fs.label AS "fromLabel", d.to_stage AS "toStage", ts.label AS "toLabel",
-         d.direction, d.reason, d.created_at AS "createdAt",
-         d.decided_by AS "decidedById", COALESCE(u.full_name, 'System') AS "decidedBy", u.role AS "decidedByRole"
+         d.direction, d.reason, d.created_at AS "createdAt", d.is_override AS "isOverride",
+         d.decided_by AS "decidedById", COALESCE(u.full_name, 'System') AS "decidedBy",
+         COALESCE(d.decided_role, u.role) AS "decidedByRole"
   FROM stage_decisions d
   JOIN users c ON c.id = d.candidate_id
   LEFT JOIN candidate_profiles cp ON cp.user_id = d.candidate_id
@@ -112,11 +180,13 @@ const DECISION_SQL = `
   JOIN programme_stages ts ON ts.key = d.to_stage
   LEFT JOIN users u ON u.id = d.decided_by`;
 
+const shapeDecision = (d) => d && ({ ...d, isOverride: !!d.isOverride, decidedByTitle: d.decidedByRole ? ROLE_TITLE[d.decidedByRole] || d.decidedByRole : 'System' });
+
 async function getDecision(db, id) {
-  return db.one(`${DECISION_SQL} WHERE d.id = ?`, id);
+  return shapeDecision(await db.one(`${DECISION_SQL} WHERE d.id = ?`, id));
 }
 
-/** Stage audit trail. Admin: all; facilitator: their streams; candidate: their own. */
+/** Stage audit trail (actor and role, previous and new stage, time, notes). Scoped like candidates. */
 async function history(db, user, { candidateId, limit = 100, from, to } = {}) {
   if (candidateId) await rules.assertCanSeeCandidate(db, user, candidateId);
   const where = [];
@@ -129,10 +199,10 @@ async function history(db, user, { candidateId, limit = 100, from, to } = {}) {
   if (candidateId) { where.push('d.candidate_id = ?'); params.push(candidateId); }
   if (from) { where.push('d.created_at >= ?'); params.push(from); }
   if (to) { where.push('d.created_at < ?'); params.push(to); }
-  return db.all(`${DECISION_SQL} WHERE ${where.join(' AND ')} ORDER BY d.id DESC LIMIT ?`, [...params, limit]);
+  return (await db.all(`${DECISION_SQL} WHERE ${where.join(' AND ')} ORDER BY d.id DESC LIMIT ?`, [...params, limit])).map(shapeDecision);
 }
 
-/** Candidates in scope with official stage, evidence for the current stage, and attention flags. */
+/** Candidates in scope with official stage, evidence for the current stage, sign-offs and attention flags. */
 async function candidates(db, user) {
   const scope = await rules.scopeSql(db, user);
   const rows = await db.all(`
@@ -142,31 +212,36 @@ async function candidates(db, user) {
            (SELECT COUNT(*) FROM milestone_requirements mr JOIN milestones m ON m.id = mr.milestone_id WHERE m.key = COALESCE(cs.stage, 'enrolled')) AS "evidenceTotal",
            (SELECT COUNT(*) FROM candidate_requirement_progress p JOIN milestone_requirements mr ON mr.id = p.requirement_id
               JOIN milestones m ON m.id = mr.milestone_id WHERE p.candidate_id = u.id AND m.key = COALESCE(cs.stage, 'enrolled')) AS "evidenceDone",
+           has_signoff(u.id, 'technical') AS "technicalSigned", has_signoff(u.id, 'professional') AS "professionalSigned",
            rr.created_at AS "reviewRequestedAt", rr.note AS "reviewNote",
-           pl.id AS "placementId", pl.company AS "placementCompany", pl.role_title AS "placementRole"
+           pl.company AS "placementCompany", pl.role_title AS "placementRole"
     FROM users u
     LEFT JOIN candidate_profiles cp ON cp.user_id = u.id
     LEFT JOIN candidate_stages cs ON cs.candidate_id = u.id
     JOIN programme_stages ps ON ps.key = COALESCE(cs.stage, 'enrolled')
     LEFT JOIN review_requests rr ON rr.candidate_id = u.id AND rr.status = 'open'
-    LEFT JOIN placements pl ON pl.candidate_id = u.id AND pl.status = 'pending'
+    LEFT JOIN LATERAL (SELECT company, role_title FROM placements WHERE candidate_id = u.id AND status = 'confirmed' ORDER BY id DESC LIMIT 1) pl ON true
     WHERE u.role = 'candidate' AND u.is_active = 1 AND ${scope.sql}
     ORDER BY u.full_name
   `, scope.params);
   const all = await rules.stages(db);
   const now = Date.now();
-  return rows.map(({ avatar_config, gender, created_at, ...r }) => {
+  return rows.map(({ avatar_config, gender, created_at, placementCompany, placementRole, ...r }) => {
     const next = all.find((s) => s.sortOrder === r.stageOrder + 1) || null;
     const daysInStage = Math.max(0, Math.floor((now - Date.parse(r.stageSince)) / DAY_MS));
+    const inTraining = r.stage === 'training';
     return {
       ...r,
       avatar: avatarOf({ avatar_config, gender }),
       nextStage: next && { key: next.key, label: next.label },
       readyForReview: !!next && r.evidenceDone >= r.evidenceTotal,
       reviewRequested: !!r.reviewRequestedAt,
-      pendingPlacement: r.placementId ? { id: r.placementId, company: r.placementCompany, role: r.placementRole } : null,
+      signoffs: inTraining ? { technical: !!r.technicalSigned, professional: !!r.professionalSigned } : null,
+      placement: placementCompany ? { company: placementCompany, role: placementRole } : null,
       daysInStage,
       overdue: !!(next && r.targetDays && daysInStage > r.targetDays),
+      technicalSigned: undefined,
+      professionalSigned: undefined,
     };
   });
 }
@@ -190,9 +265,10 @@ async function pipeline(db, user) {
     total: list.length,
     byStage,
     awaitingReview: list.filter((c) => c.readyForReview || c.reviewRequested).length,
+    awaitingSignoff: list.filter((c) => c.signoffs && !(c.signoffs.technical && c.signoffs.professional)).length,
     overdue: list.filter((c) => c.overdue).length,
     byStream: [...streams.values()].sort((a, b) => b.total - a.total || a.stream.localeCompare(b.stream)),
-    streams: user.role === 'facilitator' ? await rules.facilitatorStreams(db, user.id) : undefined,
+    streams: rules.STREAM_SCOPED.includes(user.role) ? await rules.staffStreams(db, user.id) : undefined,
   };
 }
 
@@ -201,14 +277,14 @@ async function requestReview(db, candidate, note = '') {
   const stage = await rules.currentStage(db, candidate.id);
   if (stage === 'completed') throw conflict('STAGE_UNCHANGED', 'You have already completed the programme');
   const existing = await db.one("SELECT id FROM review_requests WHERE candidate_id = ? AND status = 'open'", candidate.id);
-  if (existing) throw conflict('REVIEW_ALREADY_REQUESTED', 'You have already asked for a review. Your facilitator will respond soon.');
+  if (existing) throw conflict('REVIEW_ALREADY_REQUESTED', 'You have already asked for a review. Your coach will respond soon.');
   await db.run('INSERT INTO review_requests (candidate_id, stage, note) VALUES (?, ?, ?)', candidate.id, stage, note);
   const info = await db.one(`SELECT u.full_name, cp.stream, ps.label FROM users u LEFT JOIN candidate_profiles cp ON cp.user_id = u.id
     JOIN programme_stages ps ON ps.key = ? WHERE u.id = ?`, stage, candidate.id);
-  // Alert the stream's facilitators (or admins if the stream has none).
-  let staff = await db.all(`SELECT u.id, u.email, u.first_name FROM users u JOIN facilitator_streams fs ON fs.user_id = u.id
-    WHERE fs.stream = ? AND u.role = 'facilitator' AND u.is_active = 1`, info.stream || '');
-  if (!staff.length) staff = await db.all("SELECT id, email, first_name FROM users WHERE role = 'admin' AND is_active = 1");
+  // Alert the stream's TDCs and Tech Champs (or admins if the stream has none).
+  let staff = await db.all(`SELECT DISTINCT u.id, u.email FROM users u JOIN staff_streams ss ON ss.user_id = u.id
+    WHERE ss.stream = ? AND u.role IN ('tdc', 'tech_champ') AND u.is_active = 1`, info.stream || '');
+  if (!staff.length) staff = await db.all("SELECT id, email FROM users WHERE role = 'admin' AND is_active = 1");
   for (const s of staff) {
     email.notify(db, {
       to: s.email, kind: 'review_request', subject: `${info.full_name} asked for a stage review`,
@@ -226,29 +302,40 @@ async function myReviewRequest(db, candidateId) {
   return (await db.one(`SELECT id, stage, note, created_at AS "createdAt" FROM review_requests WHERE candidate_id = ? AND status = 'open'`, candidateId)) || null;
 }
 
-// ---- Placement confirmation (recruiter reports a hire; facilitator/admin confirms) --
-async function handlePlacement(db, { placementId, approve, note, actor }) {
-  const pl = await db.one("SELECT * FROM placements WHERE id = ? AND status = 'pending'", placementId);
-  if (!pl) throw notFound('Pending placement not found');
-  await rules.assertCanSeeCandidate(db, actor, pl.candidate_id);
-  if (approve) {
-    const cur = await rules.currentStage(db, pl.candidate_id);
-    if (cur !== 'work_ready') throw conflict('PLACEMENT_STAGE', 'The candidate must be at Work Ready before a placement can be confirmed. Approve their stages first.');
-    await decide(db, { candidateId: pl.candidate_id, toStage: 'placed', reason: `Placement confirmed: ${pl.role_title} at ${pl.company}.${note ? ` ${note}` : ''}`, actor });
+// ---- Placement outcomes (recorded by a Placement Specialist) --------------------------
+/** Record a verified placement: the official Work Ready -> Placed decision plus the placement details. */
+async function recordPlacement(db, { candidateId, company, roleTitle, startDate, note, actor }) {
+  if (!['placement_specialist', 'admin'].includes(actor.role)) throw forbidden('Placements are recorded by a Placement Specialist');
+  if (await rules.currentStage(db, candidateId) !== 'work_ready') {
+    throw conflict('PLACEMENT_STAGE', 'Only Work Ready candidates can be placed. The candidate needs both Work Ready sign-offs first.');
   }
-  await db.run('UPDATE placements SET status = ?, handled_by = ?, handled_at = now_iso(), handled_note = ? WHERE id = ?', approve ? 'confirmed' : 'rejected', actor.id, note || null, placementId);
-  const rec = pl.recruiter_id && await db.one('SELECT email FROM users WHERE id = ?', pl.recruiter_id);
-  if (rec) {
-    email.notify(db, {
-      to: rec.email, kind: 'placement', subject: `Placement ${approve ? 'confirmed' : 'not confirmed'}: ${pl.company}`,
-      heading: `Your reported placement was ${approve ? 'confirmed' : 'not confirmed'}`,
-      lines: [`${pl.role_title} at ${pl.company}.`, ...(note ? [`Note: ${note}`] : [])],
-    });
+  const out = await decide(db, { candidateId, toStage: 'placed', reason: `Placed: ${roleTitle} at ${company}${startDate ? `, starting ${startDate}` : ''}.${note ? ` ${note}` : ''}`, actor });
+  const id = await db.insert(`INSERT INTO placements (candidate_id, specialist_id, company, role_title, start_date, note, status, handled_by, handled_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, now_iso())`, candidateId, actor.id, company, roleTitle, startDate || null, note || '', actor.id);
+  // Let the candidate's TDC know.
+  const tdcs = await db.all(`SELECT u.id, u.email FROM users u JOIN staff_streams ss ON ss.user_id = u.id
+    JOIN candidate_profiles cp ON cp.stream = ss.stream AND cp.user_id = ? WHERE u.role = 'tdc' AND u.is_active = 1`, candidateId);
+  for (const s of tdcs) {
+    email.notify(db, { to: s.email, kind: 'placement', subject: `${out.decision.candidateName} has been placed`, heading: `${out.decision.candidateName} has been placed`, lines: [`${roleTitle} at ${company}.`, `Recorded by ${actor.fullName}.`] });
   }
-  bus.publish('staff', 'people', {});
-  return { ok: true, status: approve ? 'confirmed' : 'rejected' };
+  bus.publish(tdcs.map((s) => s.id), 'notify', {});
+  return { id, decision: out.decision };
+}
+
+async function listPlacements(db, user) {
+  const scope = await rules.scopeSql(db, user);
+  return db.all(`
+    SELECT p.id, p.candidate_id AS "candidateId", u.full_name AS "candidateName", cp.stream, cp.cohort, p.company, p.role_title AS "roleTitle",
+           p.start_date AS "startDate", p.note, p.status, p.created_at AS "createdAt", s.full_name AS "recordedBy",
+           COALESCE(cs.stage, 'enrolled') AS stage
+    FROM placements p JOIN users u ON u.id = p.candidate_id
+    LEFT JOIN candidate_profiles cp ON cp.user_id = p.candidate_id
+    LEFT JOIN candidate_stages cs ON cs.candidate_id = p.candidate_id
+    LEFT JOIN users s ON s.id = p.specialist_id
+    WHERE ${scope.sql} ORDER BY p.id DESC LIMIT 200`, scope.params);
 }
 
 module.exports = {
-  decide, batchDecide, history, candidates, pipeline, getDecision, requestReview, myReviewRequest, handlePlacement, BACKWARD_REASON_MIN,
+  decide, batchDecide, history, candidates, pipeline, getDecision, requestReview, myReviewRequest,
+  signOff, signoffStatus, recordPlacement, listPlacements, BACKWARD_REASON_MIN, DECIDERS, ROLE_TITLE,
 };

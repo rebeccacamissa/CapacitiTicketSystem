@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Recruiter overview · CAPACITI Support</title>
+  <title>Talent overview · CAPACITI Journey Tracker</title>
   <link rel="icon" href="/assets/logo-mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,28 +11,29 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <main id="main" class="opacity-0 space-y-6" data-title="Recruiter overview" data-subtitle="Recruiter workspace">
+  <main id="main" class="opacity-0 space-y-6" data-title="Talent overview" data-subtitle="Work Ready talent">
     <section class="glass relative overflow-hidden p-6 sm:p-8" data-tour="talent-hero">
       <div class="absolute inset-0 bg-gradient-to-br from-purple/35 via-transparent to-salmon/25"></div>
       <div class="relative max-w-2xl">
-        <p class="chip !border-white/20 !text-white/80">Talent discovery</p>
-        <h2 class="mt-4 text-3xl sm:text-4xl">Find talent ready to move forward.</h2>
-        <p class="mt-3 text-white/65">Search by name, stream and stage. Explore published candidate profiles, verified credentials and project evidence.</p>
+        <p id="talent-chip" class="chip !border-white/20 !text-white/80">Work Ready talent</p>
+        <h2 id="talent-heading" class="mt-4 text-3xl sm:text-4xl">Find talent ready to move forward.</h2>
+        <p id="talent-intro" class="mt-3 text-white/65"></p>
         <a href="/talent-board" class="btn btn-primary btn-shine mt-5">Explore talent board →</a>
       </div>
     </section>
-    <section aria-label="Recruiter workspace metrics" data-tour="recruiter-kpis">
-      <div id="recruiter-kpis" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Talent metrics" data-tour="talent-kpis">
+      <div id="talent-kpis" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div>
       </div>
     </section>
-    <section class="card">
+    <section class="card" aria-labelledby="fb-title" data-tour="talent-feedback">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 class="text-xl">Talent discovery</h2><p class="mt-1 text-sm text-white/55">Browse candidates who have chosen to share their portfolio.</p></div>
-        <a href="/portfolios" class="btn btn-ghost">Browse portfolios</a>
+        <div><h2 id="fb-title" class="text-xl">Host company feedback</h2><p id="fb-help" class="mt-1 text-sm text-white/55"></p></div>
+        <a href="/shortlist" class="btn btn-ghost">My shortlist</a>
       </div>
+      <ul id="talent-feedback" class="stagger mt-4 space-y-2"></ul>
     </section>
   </main>
-  <script type="module" src="/js/pages/recruiter.js"></script>
+  <script type="module" src="/js/pages/talent.js"></script>
 </body>
 </html>

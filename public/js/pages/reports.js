@@ -3,7 +3,7 @@ import { initPage } from '../layout.js';
 import { esc, countUp, t } from '../ui.js';
 import { icon } from '../icons.js';
 
-await initPage({ roles: ['admin', 'facilitator'] });
+await initPage({ roles: ['admin', 'tdc'] });
 const fStream = document.getElementById('f-stream');
 const fCohort = document.getElementById('f-cohort');
 const fmt = (v, unit = '') => (v === null || v === undefined ? '–' : `${v}${unit}`);

@@ -6,8 +6,8 @@ import { icon } from '../icons.js';
 import { onLive } from '../live.js';
 import { needLabel } from '../needs.js';
 
-const me = await initPage({ roles: ['support', 'admin', 'facilitator'] });
-const canEdit = me.role !== 'facilitator'; // facilitators verify evidence but don't edit profile details
+const me = await initPage({ roles: ['support', 'admin', 'tdc', 'tech_champ'] });
+const canEdit = ['support', 'admin'].includes(me.role); // TDCs and Tech Champs verify evidence but don't edit profile details
 
 const [{ candidates }, options] = await Promise.all([api('/candidates'), api('/meta/options')]);
 const list = document.getElementById('cand-list');
@@ -49,7 +49,7 @@ async function select(id) {
           </div>
         </div>
         ${canEdit ? `<a href="/requests?q=${encodeURIComponent(p.fullName)}" class="btn btn-ghost">View requests</a>` : ''}
-        ${['admin', 'facilitator', 'support'].includes(me.role) ? `<a href="/stage-decisions?candidate=${p.id}" class="btn btn-primary">Review stage</a>` : ''}
+        ${['admin', 'tdc', 'tech_champ', 'support'].includes(me.role) ? `<a href="/stage-decisions?candidate=${p.id}" class="btn btn-primary">${me.role === 'support' ? 'View stage' : 'Review stage'}</a>` : ''}
       </div>
       ${p.accessibility?.needs?.length ? `<div class="relative mt-4 rounded-xl border border-white/15 bg-ink/40 p-3 text-sm"><p class="flex items-center gap-1.5 font-semibold">${icon('accessibility', 'h-4 w-4')}Accessibility needs</p>
         <p class="mt-1 text-white/75">${p.accessibility.needs.map((n) => esc(needLabel(n))).join(' · ')}</p>${p.accessibility.notes ? `<p class="mt-1 text-xs text-white/60" translate="no">${esc(p.accessibility.notes)}</p>` : ''}</div>` : ''}

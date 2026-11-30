@@ -215,7 +215,6 @@ module.exports = {
   'Hide': ['Fihla', 'Fihla', 'Versteek', 'Uta'],
   'New candidate?': ['Ungumfundi omusha?', 'Ungumfundi omtsha?', 'Nuwe kandidaat?', 'O mokgethwa yo moswa?'],
   'Create your account': ['Dala i-akhawunti yakho', 'Yenza iakhawunti yakho', 'Skep jou rekening', 'Hloma akhaonte ya gago'],
-  'Candidate Support Portal': ['Ingosi Yokwesekwa Kwabafundi', 'Isango Lenkxaso Yabafundi', 'Kandidaat-ondersteuningsportaal', 'Kgoro ya Thekgo ya Bakgethwa'],
   'Support that keeps you': ['Ukwesekwa okukugcina', 'Inkxaso ekugcina', 'Ondersteuning wat jou hou', 'Thekgo ye e go dirago gore o'],
   'moving forward.': ['uqhubekela phambili.', 'uqhubekela phambili.', 'vorentoe beweeg.', 'tšwele pele.'],
   'Raise a request, follow every step, and watch your journey from training to internship unfold — live.': ['Faka isicelo, landela zonke izinyathelo, ubuke uhambo lwakho kusukela ekuqeqeshweni kuya emsebenzini — bukhoma.', 'Faka isicelo, landela onke amanyathelo, ubukele uhambo lwakho ukusuka kuqeqesho ukuya kwi-internship — ngqo.', "Rig ’n versoek, volg elke stap en sien hoe jou reis van opleiding tot internskap ontvou — regstreeks.", 'Romela kgopelo, latela kgato ye nngwe le ye nngwe, o bone leeto la gago go tloga thutong go ya internship — ka nako ye.'],

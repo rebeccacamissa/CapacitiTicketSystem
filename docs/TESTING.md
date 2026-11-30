@@ -6,7 +6,7 @@
 - **Framework:** Node's built-in test runner (`node:test` + `node:assert`). No extra test dependencies.
 - **Scope:** end-to-end API tests. Each run starts the real Express app on a random port against a fresh **in-memory PostgreSQL database (PGlite)**, then makes real HTTP calls with cookies.
 
-**Latest run: 51 passed, 0 failed** (21 core + 2 recruiter + 11 stages + 17 features). The full output is in [test-results.txt](test-results.txt).
+**Latest run: 60 passed, 0 failed** (21 core + 2 talent + 15 stages and roles + 17 features + 1 migration + 4 AI client). The full output is in [test-results.txt](test-results.txt). The full output is in [test-results.txt](test-results.txt).
 
 | # | Test | What it proves |
 |---|---|---|
@@ -32,38 +32,47 @@
 | 20 | Language preference is saved and Cammy answers in that language | isiZulu reply; translated suggestion buttons still send the English intent |
 | 21 | Extended accessibility preferences validate | High contrast, text size and font accepted; invalid values rejected |
 
-**Recruiter tests** (`tests/recruiter.test.js`, 2) cover publishing, recruiter-only access and unpublishing.
+**Talent tests** (`tests/talent.test.js`, 2) cover the Placement Specialist's Work Ready pool, host companies seeing only visible Work Ready profiles (without email addresses), and hiding a profile again.
 
-**Stage, facilitator, portfolio and AI tests** (`tests/stages.test.js`, 10):
+**Stage, role, portfolio and AI tests** (`tests/stages.test.js`, 15):
 
 | # | Test | What it proves |
 |---|---|---|
-| S1 | Facilitators only see candidates in their streams | Other streams return 404; no access to tickets; support can't make stage decisions |
-| S2 | Forward decisions go one step at a time; same-stage decisions are blocked | `STAGE_SKIP`, `STAGE_UNCHANGED`, reason required; out-of-stream decision is 404 |
-| S3 | Backward moves are admin-only and need a written reason | Facilitator gets `STAGE_BACKWARD_ADMIN_ONLY`; short reason rejected; admin succeeds |
-| S4 | The database rejects stage changes that bypass the rules | Raw SQL: `STAGE_AUDIT_REQUIRED`, `STAGE_SKIP`, `STAGE_NOT_AUTHORISED`, `STAGE_UNCHANGED`; the trail can't be edited or deleted |
-| S5 | Stage audit trail scoping | Admin sees all, facilitator their streams, candidate their own; support and recruiters 403 |
-| S6 | Pipeline counts | By stage and stream; facilitator scoped; candidates 403 |
-| S7 | Portfolio files | Fake PDF rejected; wrong type per kind rejected; recruiter can open only after publishing |
-| S8 | Recruiter shortlist | Saved with a note; private to each recruiter; unpublished candidates can't be added |
-| S9 | AI CV tailoring without a key | Consent required; `503 AI_NOT_CONFIGURED`; reviewed drafts save as `ai_tailored` |
-| S10 | Invented-number check | Numbers not in the original CV are flagged |
+| S1 | Scoping by role | TDCs and Tech Champs see only their streams (others 404); Placement Specialists only the Work Ready pool; host companies get 403 on internal stage, candidate and ticket APIs |
+| S2 | Support can no longer approve stages | Support, hosts and candidates get 403; `canDecide` is false for support |
+| S3 | One step at a time | `STAGE_SKIP`, `STAGE_UNCHANGED`, reason required; the decider's role is recorded (`decidedByRole`) |
+| S4 | Work Ready dual sign-off | `SIGNOFF_REQUIRED` until both are in; only the Tech Champ gives the technical and only the TDC the professional sign-off; duplicates rejected; `SIGNOFF_STAGE` outside In Training |
+| S5 | Rollbacks | Tech Champ and Support get `STAGE_ROLLBACK_NOT_AUTHORISED`; short reason rejected; the TDC succeeds; sign-offs must then be given again |
+| S6 | Admin emergency override | Admin-only (`STAGE_OVERRIDE_ADMIN_ONLY`), needs a 10+ character reason, flagged `isOverride` in the trail |
+| S7 | Placement Specialist records Placed | Hosts can't; the placement row is confirmed with the specialist; `PLACEMENT_STAGE` once placed; specialist completes; specialist can't roll back; Tech Champ can't approve Placed |
+| S8 | The database rejects rule-bypassing writes | Raw SQL: `STAGE_AUDIT_REQUIRED`, `STAGE_SKIP`, `STAGE_NOT_AUTHORISED`, `STAGE_OVERRIDE_ADMIN_ONLY`, `SIGNOFF_REQUIRED`, `STAGE_ROLLBACK_NOT_AUTHORISED`, `STAGE_REASON_REQUIRED`, `SIGNOFF_NOT_AUTHORISED`; sign-offs and the trail are append-only; roles are snapshotted |
+| S9 | Audit trail scoping and export | Actor and role on every row; TDC scoped to streams; candidate own; support read-only; CSV has Role and Override columns |
+| S10 | Pipeline counts | By stage and stream; TDC scoped; candidates 403 |
+| S11 | Portfolio files | Fake PDF rejected; TDC and Placement Specialist can open; hosts only once the Work Ready candidate is visible |
+| S12 | Host companies | Only visible Work Ready candidates; no email; private shortlist; feedback (validated, visible to specialists, not to other hosts); no interviews, tickets or birthdays; hiding the profile removes host access but not the specialist's |
+| S13 | AI CV tailoring without a key | Consent required; `503 AI_NOT_CONFIGURED`; reviewed drafts save as `ai_tailored` |
+| S14 | Invented-number check | Numbers not in the original CV are flagged |
+| S15 | Creating the new roles | Tech Champ with streams; host company needs a company name and gets no employee ID; the old `facilitator` role is rejected |
 
-**Production-readiness feature tests** (`tests/features.test.js`, 14):
+**AI client tests** (`tests/ai.test.js`, 4) mock `fetch`, so no Gemini key is needed: the not-configured path, the structured Gemini request (system instruction, inline PDF, JSON schema), the one-time fallback to the lighter model on 429, and error mapping (invalid key, rejected input, safety block, cut-off output, unreadable JSON).
+
+**Migration test** (`tests/migration.test.js`, 1): a database with the old roles and tables (`facilitator`, `recruiter`, `facilitator_streams`, `recruiter_shortlist`, `recruiter_id`) is migrated in place on start-up, keeping its data, and the old role names are rejected afterwards.
+
+**Production-readiness feature tests** (`tests/features.test.js`, 17):
 
 | # | Test | What it proves |
 |---|---|---|
 | F1 | Demo shortcuts off unless `DEMO_MODE=true` | Demo accounts hidden; demo sign-in returns 404 |
 | F2 | Password reset | Same response for unknown and known emails; email logged; weak passwords rejected; tokens are single-use and expire |
-| F3 | Candidate-requested review | Facilitator is alerted (notification and email); a stage decision resolves the request |
+| F3 | Candidate-requested review | The stream TDC and Tech Champ are alerted (notification and email); a stage decision resolves the request |
 | F4 | Batch approval | One shared note; per-candidate results; out-of-scope ids fail safely |
 | F5 | Stage targets | Candidates past the target days are flagged in candidates and pipeline |
 | F6 | Evidence linking | Staff can link only the candidate's own document; "What's next" guidance is returned |
-| F7 | Interview requests | Only to published candidates; no duplicates; only the invited candidate can respond; staff see them |
-| F8 | Placements | Recruiter reports; confirmation only from Work Ready; confirming records an official decision to Placed |
+| F7 | Interview requests | Tech Champ is notified of a sign-off owed; both sign-offs then Work Ready; the Placement Specialist arranges interviews for Work Ready candidates only; no duplicates; only the invited candidate can respond; coaches see them |
+| F8 | Placements | Only from Work Ready (`PLACEMENT_STAGE`); the Placement Specialist records the official Placed decision with their role; the TDC is emailed |
 | F9 | Talent filters | Skills (all required), cohort, documents |
 | F10 | Exports | Shortlist and audit trail as CSV and PDF; spreadsheet formulas neutralised; candidates blocked |
-| F11 | Programme reports | Stage times, placement rates, velocity, CSV; facilitator scoping; recruiters blocked |
+| F11 | Programme reports | Stage times, placement rates, velocity, CSV; TDC scoping; Placement Specialists blocked |
 | F12 | CV builder | Prefill, validation (https links), PDF download and saving to documents |
 | F13 | Mock interview without AI | Question bank, answer validation, self-review feedback, owner-only |
 | F14 | POPIA | Data export (no password hash), deletion request, admin anonymisation keeps the audit trail and blocks sign-in |
@@ -107,7 +116,7 @@ Every page was opened in headless Chrome at 1440 px (desktop) and 390 px (mobile
 | Screen reader | Run NVDA (Windows) or VoiceOver (Mac) on registration, new request and request detail; check labels, errors and announcements. |
 | Read-aloud and voice input | Chrome or Edge with a microphone. Voices in isiZulu, isiXhosa and Sepedi depend on what's installed on the device. |
 | Translations | A native speaker of each language should read every screen. |
-| AI CV tailoring and AI interviewer | Set `ANTHROPIC_API_KEY`, upload a PDF CV as Rebecca, tailor it for a real job advert, and compare the draft line by line with the original: nothing should be invented or inflated. Then run an AI practice interview. |
+| AI CV tailoring and AI interviewer | Set `GEMINI_API_KEY`, upload a PDF CV as Rebecca, tailor it for a real job advert, and compare the draft line by line with the original: nothing should be invented or inflated. Then run an AI practice interview. |
 | Real email delivery | Set `RESEND_API_KEY` and a verified `EMAIL_FROM`, then use "Forgot your password?" and make a stage decision; check both emails arrive and links work. |
 | Neon | Set `DATABASE_URL`, run `npm run db:copy-sqlite` or `npm run db:seed`, redeploy, and confirm the data survives. |
 | Mobile | New and changed pages were checked in headless Chrome at 390 px: no horizontal page overflow (measured) and no script errors. Real-device testing is still recommended. |

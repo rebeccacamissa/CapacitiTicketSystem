@@ -7,7 +7,7 @@
  */
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
-delete process.env.ANTHROPIC_API_KEY;
+delete process.env.GEMINI_API_KEY;
 delete process.env.RESEND_API_KEY;
 process.env.DEMO_MODE = 'false'; // dotenv never overrides an existing value
 
@@ -48,12 +48,13 @@ before(async () => {
   setDb(db);
   await addUser('admin', 'Ada Admin', 'admin');
   await addUser('admin2', 'Second Admin', 'admin');
-  await addUser('fac', 'Fay Facil', 'facilitator');
-  await addUser('rec', 'Rex Recruiter', 'recruiter');
+  await addUser('fac', 'Fay Facil', 'tdc');
+  await addUser('champ', 'Cam Champ', 'tech_champ');
+  await addUser('rec', 'Rex Placement', 'placement_specialist');
   await addUser('ann', 'Ann Candidate', 'candidate');
   await addUser('ben', 'Ben Candidate', 'candidate');
   await addUser('cat', 'Cat Candidate', 'candidate', { stream: 'Data Science & Analytics', cohort: 'C2' });
-  await db.run("INSERT INTO facilitator_streams (user_id, stream) VALUES (?, 'Software Development'), (?, 'Data Science & Analytics')", ids.fac, ids.fac);
+  for (const who of ['fac', 'champ']) await db.run("INSERT INTO staff_streams (user_id, stream) VALUES (?, 'Software Development'), (?, 'Data Science & Analytics')", ids[who], ids[who]);
   server = createApp().listen(0);
   base = `http://127.0.0.1:${server.address().port}/api`;
   for (const k of Object.keys(ids)) await login(k);
@@ -84,13 +85,14 @@ test('password reset: no enumeration, single-use, expiring token', async () => {
   assert.equal((await call('x', 'POST', '/auth/reset-password', { token: t2, newPassword: 'NewPassw0rd2' })).status, 400);
 });
 
-test('candidate-requested review alerts the facilitator; a decision resolves it', async () => {
+test('candidate-requested review alerts the TDC and Tech Champ; a decision resolves it', async () => {
   const first = await call('ann', 'POST', '/stages/me/review', { note: 'Please check my onboarding evidence' });
   assert.equal(first.status, 201);
   assert.equal((await call('ann', 'POST', '/stages/me/review', {})).status, 409);
   const list = await call('fac', 'GET', '/stages/candidates');
   assert.equal(list.body.candidates.find((c) => c.id === ids.ann).reviewRequested, true);
   assert.ok((await db.one("SELECT 1 FROM email_log WHERE kind = 'review_request' AND to_email = 'fac@t.test'")));
+  assert.ok((await db.one("SELECT 1 FROM email_log WHERE kind = 'review_request' AND to_email = 'champ@t.test'")));
   const notes = await call('fac', 'GET', '/notifications');
   assert.ok(notes.body.items.some((n) => n.type === 'review'));
   await call('fac', 'POST', `/stages/candidates/${ids.ann}/decisions`, { toStage: 'training', reason: 'Evidence checked with the candidate.' });
@@ -134,12 +136,18 @@ test('evidence linking: staff link a candidate document to a verified checklist 
   assert.equal((await call('fac', 'PUT', `/progress/${ids.ann}/requirements/${req.id}/evidence`, { fileId: null })).status, 200);
 });
 
-test('interview requests: recruiter invites, candidate responds, staff can see', async () => {
-  await call('ann', 'PATCH', '/recruiter/me', { isPublished: true, headline: 'Developer', skills: 'JavaScript, SQL' });
-  assert.equal((await call('rec', 'POST', '/recruiter/interviews', { candidateId: ids.ben, company: 'Acme', roleTitle: 'Dev' })).status, 404); // not published
-  const inv = await call('rec', 'POST', '/recruiter/interviews', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer', proposedAt: '2026-12-01T10:00', mode: 'online' });
+test('interview requests: the Placement Specialist arranges them for Work Ready candidates', async () => {
+  await call('ann', 'PATCH', '/talent/me', { isPublished: true, headline: 'Developer', skills: 'JavaScript, SQL' });
+  assert.equal((await call('rec', 'POST', '/talent/interviews', { candidateId: ids.ann, company: 'Acme', roleTitle: 'Dev' })).status, 404); // still In Training
+  const champNotes = (await call('champ', 'GET', '/notifications')).body.items;
+  assert.ok(champNotes.some((n) => n.type === 'signoff'));
+  assert.equal((await call('champ', 'POST', `/stages/candidates/${ids.ann}/signoffs`, { kind: 'technical', note: 'Capstone reviewed.' })).status, 201);
+  assert.equal((await call('fac', 'POST', `/stages/candidates/${ids.ann}/signoffs`, { kind: 'professional', note: 'Interview-ready.' })).status, 201);
+  assert.equal((await call('fac', 'POST', `/stages/candidates/${ids.ann}/decisions`, { toStage: 'work_ready', reason: 'All assessments passed.' })).status, 201);
+  assert.equal((await call('rec', 'POST', '/talent/interviews', { candidateId: ids.ben, company: 'Acme', roleTitle: 'Dev' })).status, 404); // not in the pool
+  const inv = await call('rec', 'POST', '/talent/interviews', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer', proposedAt: '2026-12-01T10:00', mode: 'online' });
   assert.equal(inv.status, 201);
-  assert.equal((await call('rec', 'POST', '/recruiter/interviews', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer' })).status, 409);
+  assert.equal((await call('rec', 'POST', '/talent/interviews', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer' })).status, 409);
   const mine = await call('ann', 'GET', '/career/interviews');
   assert.equal(mine.body.interviews[0].status, 'pending');
   assert.equal((await call('ben', 'POST', `/career/interviews/${inv.body.interview.id}/respond`, { accept: true })).status, 404);
@@ -149,40 +157,39 @@ test('interview requests: recruiter invites, candidate responds, staff can see',
   assert.equal((await call('rec', 'GET', '/notifications')).body.items.some((n) => n.type === 'interview'), true);
 });
 
-test('placement: recruiter reports, facilitator confirms only from Work Ready', async () => {
-  const rep = await call('rec', 'POST', '/recruiter/placements', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer', startDate: '2027-01-10' });
-  assert.equal(rep.status, 201);
-  assert.equal((await call('rec', 'POST', '/recruiter/placements', { candidateId: ids.ann, company: 'X Co', roleTitle: 'Dev' })).status, 409);
-  const early = await call('fac', 'POST', `/stages/placements/${rep.body.id}`, { approve: true });
-  assert.equal(early.status, 409); // Ann is In Training, not Work Ready
-  await call('fac', 'POST', `/stages/candidates/${ids.ann}/decisions`, { toStage: 'work_ready', reason: 'All assessments passed.' });
-  const ok = await call('fac', 'POST', `/stages/placements/${rep.body.id}`, { approve: true, note: 'Contract seen.' });
-  assert.equal(ok.body.status, 'confirmed');
+test('placement: the Placement Specialist records Placed, only from Work Ready', async () => {
+  const early = await call('rec', 'POST', '/talent/placements', { candidateId: ids.ben, company: 'X Co', roleTitle: 'Dev' });
+  assert.equal(early.status, 409); // Ben is In Training
+  assert.equal(early.body.error.code, 'PLACEMENT_STAGE');
+  const ok = await call('rec', 'POST', '/talent/placements', { candidateId: ids.ann, company: 'Acme Ltd', roleTitle: 'Junior Developer', startDate: '2027-01-10' });
+  assert.equal(ok.status, 201);
   assert.equal((await db.one('SELECT stage FROM candidate_stages WHERE candidate_id = ?', ids.ann)).stage, 'placed');
   const d = (await call('admin', 'GET', `/stages/decisions?candidateId=${ids.ann}`)).body.decisions[0];
-  assert.match(d.reason, /Placement confirmed: Junior Developer at Acme Ltd/);
+  assert.match(d.reason, /Placed: Junior Developer at Acme Ltd/);
+  assert.equal(d.decidedByRole, 'placement_specialist');
+  assert.ok(await db.one("SELECT 1 FROM email_log WHERE kind = 'placement' AND to_email = 'fac@t.test'"));
 });
 
 test('talent filters: skills, cohort, documents and stage sort', async () => {
-  await call('rec', 'PUT', `/recruiter/shortlist/${ids.ann}`, { note: '=HYPERLINK("bad")' });
-  assert.equal((await call('rec', 'GET', '/recruiter/talent?skills=javascript,sql')).body.candidates.length, 1);
-  assert.equal((await call('rec', 'GET', '/recruiter/talent?skills=python')).body.candidates.length, 0);
-  assert.equal((await call('rec', 'GET', '/recruiter/talent?cohort=C1')).body.candidates.length, 1);
-  assert.equal((await call('rec', 'GET', '/recruiter/talent?documents=cv')).body.candidates.length, 0);
-  assert.deepEqual((await call('rec', 'GET', '/recruiter/talent')).body.cohorts, ['C1']);
+  await call('rec', 'PUT', `/talent/shortlist/${ids.ann}`, { note: '=HYPERLINK("bad")' });
+  assert.equal((await call('rec', 'GET', '/talent/candidates?skills=javascript,sql')).body.candidates.length, 1);
+  assert.equal((await call('rec', 'GET', '/talent/candidates?skills=python')).body.candidates.length, 0);
+  assert.equal((await call('rec', 'GET', '/talent/candidates?cohort=C1')).body.candidates.length, 1);
+  assert.equal((await call('rec', 'GET', '/talent/candidates?documents=cv')).body.candidates.length, 0);
+  assert.deepEqual((await call('rec', 'GET', '/talent/candidates')).body.cohorts, ['C1']);
 });
 
 test('exports: shortlist and audit trail as CSV (formula-safe) and PDF', async () => {
-  const csv = await call('rec', 'GET', '/recruiter/shortlist/export.csv', undefined, { raw: true });
+  const csv = await call('rec', 'GET', '/talent/shortlist/export.csv', undefined, { raw: true });
   assert.equal(csv.status, 200);
   assert.match(csv.headers.get('content-type'), /text\/csv/);
   const text = csv.buf.toString('utf8');
   assert.match(text, /Ann Candidate/);
   assert.match(text, /'=HYPERLINK/); // neutralised spreadsheet formula
-  const pdf = await call('rec', 'GET', '/recruiter/shortlist/export.pdf', undefined, { raw: true });
+  const pdf = await call('rec', 'GET', '/talent/shortlist/export.pdf', undefined, { raw: true });
   assert.equal(pdf.buf.subarray(0, 5).toString(), '%PDF-');
   const trail = await call('fac', 'GET', '/stages/decisions/export.csv', undefined, { raw: true });
-  assert.match(trail.buf.toString('utf8'), /Placement confirmed/);
+  assert.match(trail.buf.toString('utf8'), /Placed: Junior Developer/);
   assert.equal((await call('fac', 'GET', '/stages/decisions/export.pdf', undefined, { raw: true })).buf.subarray(0, 5).toString(), '%PDF-');
   assert.equal((await call('ann', 'GET', '/stages/decisions/export.csv')).status, 403);
 });
@@ -255,13 +262,13 @@ test('notifications are role-specific: candidates never get staff alerts', async
   await db.run("INSERT INTO feed_posts (kind, author_id, cohort, body) VALUES ('announcement', ?, NULL, 'Capstone check-ins on Thursday')", ids.admin);
   const cand = (await call('ann2', 'GET', '/notifications')).body.items; // ann2 = Ann's fresh session
   const types = new Set(cand.map((n) => n.type));
-  for (const staffOnly of ['queue', 'overdue', 'reply', 'review', 'placement', 'stuck', 'privacy', 'accessibility']) assert.equal(types.has(staffOnly), false, staffOnly);
+  for (const staffOnly of ['queue', 'overdue', 'reply', 'review', 'signoff', 'pool', 'feedback', 'stuck', 'privacy', 'accessibility']) assert.equal(types.has(staffOnly), false, staffOnly);
   assert.ok(types.has('announcement'));
   const staff = (await call('admin', 'GET', '/notifications')).body.items;
   assert.equal(staff.some((n) => n.type === 'announcement'), false);
 });
 
-test('accessibility needs are routed to the coach/facilitator and admins', async () => {
+test('accessibility needs are routed to the TDC and admins', async () => {
   await db.run("UPDATE candidate_profiles SET supervisor = 'Fay Facil' WHERE user_id = ?", ids.cat);
   await login('cat');
   assert.equal((await call('cat', 'PUT', '/profile/accessibility', { needs: ['extra_time'], notes: 'Dyslexia' })).status, 200);

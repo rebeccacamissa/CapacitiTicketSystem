@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My streams · CAPACITI Support</title>
+  <title>My streams · CAPACITI Journey Tracker</title>
   <link rel="icon" href="/assets/logo-mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,16 +11,17 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <main id="main" class="opacity-0 space-y-6" data-title="My streams" data-subtitle="Facilitator" data-easy="This page shows the candidates in your streams. When a candidate has finished everything for their stage, approve their next stage and write why.">
+  <main id="main" class="opacity-0 space-y-6" data-title="My streams" data-subtitle="Coach dashboard" data-easy="This page shows the candidates in your streams. Give your Work Ready sign-off when a candidate is ready, and approve their next stage with a reason.">
     <section class="glass relative overflow-hidden p-6 sm:p-8">
       <div class="absolute inset-0 bg-gradient-to-br from-purple/35 via-transparent to-salmon/25"></div>
       <div class="relative flex flex-wrap items-end justify-between gap-4">
         <div class="max-w-2xl">
-          <p class="chip !border-white/20 !text-white/80">Facilitator</p>
+          <p id="coach-role" class="chip !border-white/20 !text-white/80"></p>
           <h2 id="fac-hello" class="mt-4 text-3xl sm:text-4xl">Your streams</h2>
+          <p id="coach-duty" class="mt-3 text-white/70"></p>
           <p id="fac-streams" class="mt-3 text-white/65"></p>
         </div>
-        <a href="/stage-decisions" class="btn btn-primary btn-shine">Open stage approvals</a>
+        <a href="/stage-decisions" class="btn btn-primary btn-shine">Open sign-offs &amp; approvals</a>
       </div>
     </section>
 
@@ -30,13 +31,20 @@
       </div>
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-3">
-      <section class="card xl:col-span-1" data-tour="fac-review" aria-labelledby="review-title">
-        <h2 id="review-title" class="text-lg">Ready for review</h2>
-        <p class="mt-1 text-sm text-white/55">Every exit criterion for their current stage is evidenced.</p>
-        <ul id="fac-ready" class="stagger mt-4 space-y-2"></ul>
-      </section>
-      <section class="card xl:col-span-2" data-tour="fac-list" aria-labelledby="list-title">
+    <div class="space-y-6">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <section class="card" data-tour="fac-signoff" aria-labelledby="signoff-title">
+          <h2 id="signoff-title" class="text-lg">Waiting for my sign-off</h2>
+          <p id="signoff-help" class="mt-1 text-sm text-white/55"></p>
+          <ul id="fac-signoff" class="stagger mt-4 space-y-2"></ul>
+        </section>
+        <section class="card" data-tour="fac-review" aria-labelledby="review-title">
+          <h2 id="review-title" class="text-lg">Ready for review</h2>
+          <p class="mt-1 text-sm text-white/55">Every exit criterion for their current stage is evidenced, or they asked for a review.</p>
+          <ul id="fac-ready" class="stagger mt-4 space-y-2"></ul>
+        </section>
+      </div>
+      <section class="card" data-tour="fac-list" aria-labelledby="list-title">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="list-title" class="text-lg">Candidates in my streams</h2>
           <label class="sr-only" for="fac-filter">Filter by stage</label>
@@ -51,6 +59,6 @@
       </section>
     </div>
   </main>
-  <script type="module" src="/js/pages/facilitator.js"></script>
+  <script type="module" src="/js/pages/coach.js"></script>
 </body>
 </html>

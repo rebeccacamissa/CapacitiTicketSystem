@@ -39,11 +39,11 @@ router.patch(
 );
 
 // ---- Birthdays & notifications ----------------------------------------------
-router.get('/people/birthdays', authorize('candidate', 'support', 'admin', 'facilitator'), async (req, res) => res.json(await svc.birthdays(getDb())));
+router.get('/people/birthdays', authorize('candidate', 'support', 'admin', 'tdc', 'tech_champ'), async (req, res) => res.json(await svc.birthdays(getDb())));
 router.get('/notifications', async (req, res) => res.json({ items: await svc.notifications(getDb(), req.user) }));
 
-// ---- Candidate information (support/admin: all; facilitators: their streams) ----
-router.get('/candidates', authorize('support', 'admin', 'facilitator'), async (req, res) => {
+// ---- Candidate information (support/admin: all; TDCs and Tech Champs: their streams) ----
+router.get('/candidates', authorize('support', 'admin', 'tdc', 'tech_champ'), async (req, res) => {
   const db = getDb();
   const scope = await rules.scopeSql(db, req.user);
   const rows = await db.all(`
@@ -57,7 +57,7 @@ router.get('/candidates', authorize('support', 'admin', 'facilitator'), async (r
 
 router.get(
   '/candidates/:id',
-  authorize('support', 'admin', 'facilitator'),
+  authorize('support', 'admin', 'tdc', 'tech_champ'),
   validate({ id: { type: 'int', required: true, min: 1 } }, 'params'),
   async (req, res) => {
     await rules.assertCanSeeCandidate(getDb(), req.user, req.params.id);

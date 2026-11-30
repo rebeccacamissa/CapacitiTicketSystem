@@ -1,6 +1,6 @@
 'use strict';
 /**
- * AI mock interview (optional). Claude writes role-specific questions from the
+ * AI mock interview (optional). Gemini writes role-specific questions from the
  * candidate's CV and target job, then gives constructive, honest feedback on the
  * candidate's typed answers. Without an API key, practice still works with a
  * built-in question bank, and the candidate gets self-review tips instead of AI feedback.

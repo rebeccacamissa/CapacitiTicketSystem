@@ -2,7 +2,7 @@
 /**
  * Programme reports for stakeholders: average time per stage, placement rate per
  * stream and cohort, completion velocity, and candidates past their stage target.
- * Admin sees everything; facilitators see their own streams. CSV exports included.
+ * Admin sees everything; TDCs see their own streams. CSV exports included.
  */
 const express = require('express');
 const { getDb } = require('../../db/connection');
@@ -14,7 +14,7 @@ const stageSvc = require('../stages/stage.service');
 const { sendCsv } = require('./exports');
 
 const router = express.Router();
-router.use(authenticate, authorize('admin', 'facilitator'));
+router.use(authenticate, authorize('admin', 'tdc'));
 
 const DAY = 86_400_000;
 const days = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / DAY);

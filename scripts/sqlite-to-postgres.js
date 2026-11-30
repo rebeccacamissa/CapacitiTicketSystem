@@ -21,10 +21,14 @@ const UPLOADS = path.resolve(process.argv[3] || path.join(__dirname, '..', 'data
 
 // Copy order respects foreign keys.
 const TABLES = [
-  'users', 'candidate_profiles', 'staff_profiles', 'facilitator_streams', 'categories', 'requests', 'request_messages', 'audit_log',
+  'users', 'candidate_profiles', 'staff_profiles', 'staff_streams', 'categories', 'requests', 'request_messages', 'audit_log',
   'request_ratings', 'attachments', 'reference_counters', 'xp_events', 'user_badges', 'feed_posts', 'feed_reactions',
-  'candidate_portfolios', 'portfolio_items', 'portfolio_files', 'recruiter_shortlist', 'candidate_stages', 'stage_decisions',
+  'candidate_portfolios', 'portfolio_items', 'portfolio_files', 'shortlists', 'candidate_stages', 'stage_decisions',
 ];
+// Legacy SQLite names (before the CAPACITI Journey Tracker role rename).
+const SOURCE_NAME = { staff_streams: 'facilitator_streams', shortlists: 'recruiter_shortlist' };
+const COLUMN_RENAME = { recruiter_id: { shortlists: 'owner_id' } };
+const ROLE_RENAME = { facilitator: 'tdc', recruiter: 'placement_specialist' };
 const GUARDED = ['requests', 'audit_log', 'candidate_stages', 'stage_decisions'];
 
 (async () => {
@@ -40,12 +44,15 @@ const GUARDED = ['requests', 'audit_log', 'candidate_stages', 'stage_decisions']
     await t.run('DELETE FROM categories'); // replaced by the source's own categories (same ids)
 
     for (const table of TABLES) {
-      if (!has(table)) continue;
-      const srcCols = src.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+      const from = has(table) ? table : SOURCE_NAME[table];
+      if (!from || !has(from)) continue;
+      const srcCols = src.prepare(`PRAGMA table_info(${from})`).all().map((c) => c.name);
       const pgCols = (await t.all('SELECT column_name FROM information_schema.columns WHERE table_name = ?', table)).map((c) => c.column_name);
-      const cols = srcCols.filter((c) => pgCols.includes(c));
-      let rows = src.prepare(`SELECT ${cols.map((c) => `"${c}"`).join(', ')} FROM ${table}`).all();
-      if (table === 'users') rows = rows.map((r) => ({ ...r, email: String(r.email).toLowerCase() }));
+      const target = (c) => COLUMN_RENAME[c]?.[table] || c;
+      const srcPicked = srcCols.filter((c) => pgCols.includes(target(c)));
+      const cols = srcPicked.map(target);
+      let rows = src.prepare(`SELECT ${srcPicked.map((c) => `"${c}" AS "${target(c)}"`).join(', ')} FROM ${from}`).all();
+      if (table === 'users') rows = rows.map((r) => ({ ...r, email: String(r.email).toLowerCase(), role: ROLE_RENAME[r.role] || r.role }));
       for (const r of rows) {
         await t.run(`INSERT INTO ${table} (${cols.map((c) => `"${c}"`).join(', ')}) VALUES (${cols.map(() => '?').join(', ')}) ON CONFLICT DO NOTHING`, cols.map((c) => r[c]));
       }

@@ -30,7 +30,7 @@ function sendCsv(res, name, columns, rows) {
 
 /** Start a branded PDF streamed to the response. */
 function startPdf(res, name, { title, subtitle, layout = 'landscape' }) {
-  const doc = new PDFDocument({ size: 'A4', layout, margin: 36, info: { Title: title, Author: 'CAPACITI Support' } });
+  const doc = new PDFDocument({ size: 'A4', layout, margin: 36, info: { Title: title, Author: 'CAPACITI Journey Tracker' } });
   res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${name}-${stamp()}.pdf"`, 'Cache-Control': 'no-store' });
   doc.pipe(res);
   doc.rect(0, 0, doc.page.width, 54).fill(COLORS.ink);

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Candidate career tools: CV builder, AI mock interviews; and interview requests
- * (candidate responds; staff see them; recruiters see their own).
+ * (candidate responds; staff see them; Placement Specialists arrange them).
  */
 const express = require('express');
 const { getDb } = require('../../db/connection');
@@ -12,7 +12,7 @@ const { notFound } = require('../../utils/AppError');
 const builder = require('./cv-builder');
 const mock = require('./mock-interview.service');
 const portfolio = require('../portfolio/portfolio.service');
-const recruiter = require('../recruiter/recruiter.service');
+const talent = require('../talent/talent.service');
 const ai = require('../../services/ai');
 
 const router = express.Router();
@@ -141,9 +141,9 @@ router.post('/mock-interviews/:id/answers', authorize('candidate'), idParam, rat
   res.json({ interview: await mock.complete(getDb(), req.user.id, req.params.id, req.body?.answers) });
 });
 
-// ---- Interview requests from recruiters ----------------------------------------------
-router.get('/interviews', authorize('candidate', 'recruiter', 'support', 'admin', 'facilitator'), async (req, res) => {
-  res.json({ interviews: await recruiter.listInterviews(getDb(), req.user) });
+// ---- Interview requests (arranged by Placement Specialists) ----------------------------------------------
+router.get('/interviews', authorize('candidate', 'placement_specialist', 'support', 'admin', 'tdc', 'tech_champ'), async (req, res) => {
+  res.json({ interviews: await talent.listInterviews(getDb(), req.user) });
 });
 
 router.post(
@@ -151,7 +151,7 @@ router.post(
   authorize('candidate'),
   idParam,
   validate({ accept: { type: 'bool', required: true }, note: { type: 'string', max: 500 } }),
-  async (req, res) => res.json({ interview: await recruiter.respondInterview(getDb(), req.user, req.params.id, req.body) })
+  async (req, res) => res.json({ interview: await talent.respondInterview(getDb(), req.user, req.params.id, req.body) })
 );
 
 module.exports = router;
