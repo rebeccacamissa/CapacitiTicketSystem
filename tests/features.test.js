@@ -7,7 +7,7 @@
  */
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = ''; // empty (not deleted) so .env can't switch AI on during tests;
 delete process.env.RESEND_API_KEY;
 process.env.DEMO_MODE = 'false'; // dotenv never overrides an existing value
 

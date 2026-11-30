@@ -80,8 +80,8 @@ Without `DATABASE_URL`, mount a volume at `/data` so the embedded database persi
 | `EMAIL_FROM` | with Resend | `onboarding@resend.dev` | Sender on a domain verified in Resend |
 | `APP_URL` | no | Render's URL | Public address used in email links |
 | `GEMINI_API_KEY` | no | – | Enables AI CV tailoring and the AI mock interviewer (Google Gemini; free key from Google AI Studio) |
-| `GEMINI_MODEL` | no | `gemini-2.5-flash` | Main Gemini model |
-| `GEMINI_FALLBACK_MODEL` | no | `gemini-2.5-flash-lite` | Retried once when the main model is busy or out of quota |
+| `GEMINI_MODEL` | no | `gemini-flash-latest` | Main Gemini model (Google's rolling alias, so retired versions don't break AI) |
+| `GEMINI_FALLBACK_MODEL` | no | `gemini-flash-lite-latest` | Retried once when the main model is busy, out of quota or unavailable |
 | `ALLOW_DB_RESET` | no | – | Must be `true` for `npm run db:reset` to wipe a `DATABASE_URL` database |
 
 ## Moving existing SQLite data to Postgres

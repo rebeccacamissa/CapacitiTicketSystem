@@ -6,14 +6,16 @@
  * back to its non-AI paths (question bank, self-review checklist, offline CV template).
  *
  * Calls the Gemini REST API directly (no SDK) and asks for structured JSON
- * (responseMimeType application/json + responseJsonSchema). If the main model is busy or
- * over its free-tier quota, the call is retried once on GEMINI_FALLBACK_MODEL.
+ * (responseMimeType application/json + responseJsonSchema). If the main model is busy,
+ * over its free-tier quota or no longer offered, the call is retried once on
+ * GEMINI_FALLBACK_MODEL. The defaults are Google's rolling "-latest" aliases, so a
+ * retired model version doesn't switch AI off.
  */
 const { AppError } = require('../utils/AppError');
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash-lite';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest';
 const TIMEOUT_MS = 120_000;
 
 const isEnabled = () => !!process.env.GEMINI_API_KEY;
@@ -57,6 +59,9 @@ async function call(model, body) {
   }
   const json = await res.json().catch(() => ({}));
   if (res.ok) return json;
+  // Google's own message, for the server log only (never shown to users).
+  console.error(`[ai] Gemini ${model} returned ${res.status}: ${String(json.error?.message || '').slice(0, 300)}`);
+  if (res.status === 404) throw new AppError(502, 'AI_MODEL_UNAVAILABLE', 'The AI model configured on this server is not available. An administrator needs to update GEMINI_MODEL.');
   if (res.status === 429) throw new AppError(429, 'AI_BUSY', 'The AI service is busy or its free quota is used up. Please try again in a minute.');
   if (res.status === 401 || res.status === 403) throw new AppError(503, 'AI_NOT_CONFIGURED', 'The AI service key on this server is not valid.');
   if (res.status === 400) throw new AppError(422, 'AI_REJECTED', 'The AI service could not process this input. Try a smaller document or paste the text.');
@@ -80,7 +85,7 @@ async function structured({ system, content, schema, maxTokens = 16000 }) {
     response = await call(model, body);
   } catch (err) {
     // Busy or out of quota on the main model: one retry on the lighter fallback model.
-    if (!['AI_BUSY', 'AI_UNAVAILABLE'].includes(err.code) || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) throw err;
+    if (!['AI_BUSY', 'AI_UNAVAILABLE', 'AI_MODEL_UNAVAILABLE'].includes(err.code) || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) throw err;
     model = FALLBACK_MODEL;
     response = await call(model, body);
   }

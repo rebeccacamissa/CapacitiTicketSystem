@@ -1,7 +1,7 @@
 'use strict';
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
-delete process.env.GEMINI_API_KEY; // AI tailoring must degrade gracefully without a key
+process.env.GEMINI_API_KEY = ''; // empty (not deleted) so .env can't switch AI on during tests; // AI tailoring must degrade gracefully without a key
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');

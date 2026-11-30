@@ -50,6 +50,8 @@ test('busy or out-of-quota main model falls back once to the lighter model', asy
   assert.equal(out.data.ok, true);
   assert.equal(calls.length, 2);
   assert.ok(calls[1].url.includes(encodeURIComponent(ai.FALLBACK_MODEL)));
+  mockFetch([[404, { error: { message: 'model retired' } }], reply({ ok: true })]);
+  assert.equal((await ask()).data.ok, true);
   mockFetch([[429, {}], [429, {}]]);
   await assert.rejects(ask, (err) => err.code === 'AI_BUSY');
 });
