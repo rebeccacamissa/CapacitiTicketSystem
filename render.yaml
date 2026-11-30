@@ -33,5 +33,5 @@ services:
       - key: EMAIL_FROM
         sync: false
       # Optional: enables AI CV tailoring and the AI mock interviewer.
-      - key: ANTHROPIC_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
