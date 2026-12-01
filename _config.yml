@@ -1,0 +1,15 @@
+# GitHub Pages (Jekyll) settings for the project site, which renders README.md.
+title: CAPACITI Journey Tracker
+exclude:
+  - node_modules
+  - data
+  - server
+  - public
+  - scripts
+  - tests
+  - i18n-source
+  - src
+  - package.json
+  - package-lock.json
+  - render.yaml
+  - Dockerfile
