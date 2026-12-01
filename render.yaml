@@ -7,7 +7,8 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build:css && npm run i18n
-    startCommand: npm run start:prod
+    # Node directly (not via npm) keeps one fewer process in the free plan's 512 MB.
+    startCommand: node --disable-warning=ExperimentalWarning server/server.js --seed-if-empty
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

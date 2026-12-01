@@ -17,4 +17,4 @@ EXPOSE 3000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 # Seeds demo data only when the database is empty, then starts the server.
-CMD ["npm", "run", "start:prod"]
+CMD ["node", "--disable-warning=ExperimentalWarning", "server/server.js", "--seed-if-empty"]
