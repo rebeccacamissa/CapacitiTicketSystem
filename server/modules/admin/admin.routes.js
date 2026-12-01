@@ -160,8 +160,10 @@ router.delete('/users/:id', idParam, async (req, res) => {
     SELECT (SELECT COUNT(*) FROM requests WHERE candidate_id = ? OR assigned_to = ?)
          + (SELECT COUNT(*) FROM request_messages WHERE author_id = ?)
          + (SELECT COUNT(*) FROM audit_log WHERE changed_by_user_id = ?)
-         + (SELECT COUNT(*) FROM stage_decisions WHERE candidate_id = ? OR decided_by = ?) AS n
-  `, id, id, id, id, id, id));
+         + (SELECT COUNT(*) FROM stage_decisions WHERE candidate_id = ? OR decided_by = ?)
+         + (SELECT COUNT(*) FROM stage_signoffs WHERE candidate_id = ? OR signed_by = ?)
+         + (SELECT COUNT(*) FROM presentation_scorecards WHERE candidate_id = ? OR evaluator_id = ?) AS n
+  `, id, id, id, id, id, id, id, id, id, id));
   if (n > 0) {
     throw conflict('USER_HAS_HISTORY', 'This user has support history that must be kept for the audit trail. Deactivate them instead.');
   }

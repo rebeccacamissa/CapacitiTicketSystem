@@ -230,12 +230,29 @@ async function loadRoadmap() {
   }
 }
 
+// ---- My presentation scorecards (read-only) ------------------------------------------
+async function loadScorecards() {
+  const sc = await import('../components/scorecard.js');
+  const d = await api(`/candidates/${user.id}/scorecards`);
+  const section = document.getElementById('scorecards');
+  section.classList.toggle('hidden', !d.scorecards.length);
+  if (!d.scorecards.length) return; // shown first so the chart can measure its width
+  document.getElementById('sc-body').innerHTML = `
+    ${sc.summaryTilesHtml(d.trend)}
+    <div><h3 class="text-sm font-semibold">${t('Score per presentation')}</h3><div class="mt-2">${sc.trendChartHtml(d.weeks, { id: 'my-sc-trend', width: document.getElementById('sc-body').clientWidth || 640 })}</div></div>
+    ${sc.insightsHtml(d.insights)}
+    <details class="group rounded-2xl border border-white/10 p-3"><summary class="cursor-pointer text-sm font-semibold">${t('Scores per presentation (table)')}</summary><div class="mt-3">${sc.weeksTableHtml(d.weeks, d.rubric)}</div></details>
+    <details class="group rounded-2xl border border-white/10 p-3"><summary class="cursor-pointer text-sm font-semibold">${t('Scorecards and feedback ({n})', { n: d.scorecards.length })}</summary>
+      <ul class="mt-3 space-y-3">${d.scorecards.map((s) => sc.cardHtml(s, d.rubric)).join('')}</ul></details>`;
+  sc.wireTrendChart(document.getElementById('sc-body'), d.weeks);
+}
+
 await loadRoadmap();
-await Promise.all([loadProfileAndHero(), loadStats(), loadRecent(), loadUpcoming(), loadFeed(), loadPortfolioCards(), loadNextStep(), loadInterviews()]);
+await Promise.all([loadProfileAndHero(), loadStats(), loadRecent(), loadUpcoming(), loadFeed(), loadPortfolioCards(), loadNextStep(), loadInterviews(), loadScorecards().catch(() => {})]);
 if (location.hash === '#roadmap') document.getElementById('roadmap')?.scrollIntoView({ behavior: 'smooth' });
 
 // Live updates — no polling
-onLive('progress', async () => { await loadRoadmap(); loadProfileAndHero(); loadPortfolioCards(); loadNextStep(); toast('Your roadmap was just updated', 'success'); });
+onLive('progress', async () => { await loadRoadmap(); loadProfileAndHero(); loadPortfolioCards(); loadNextStep(); loadScorecards().catch(() => {}); toast('Your roadmap was just updated', 'success'); });
 onLive('request', () => { loadStats(); loadRecent(); });
 onLive('xp', loadProfileAndHero);
 onLive('feed', loadFeed);

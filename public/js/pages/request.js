@@ -1,6 +1,6 @@
 import { api, activity } from '../api.js';
 import { initPage } from '../layout.js';
-import { esc, fmtDate, fmtDateTime, fmtRelative, statusBadge, priorityBadge, overdueBadge, toast, setBusy } from '../ui.js';
+import { esc, fmtDate, fmtDateTime, fmtRelative, statusBadge, priorityBadge, overdueBadge, toast, setBusy, openModal, showFieldErrors } from '../ui.js';
 import { icon } from '../icons.js';
 import { onLive } from '../live.js';
 import { createPicker, uploadFiles, attachmentList } from '../components/attachments-ui.js';
@@ -30,6 +30,7 @@ async function load() {
     return;
   }
   render(detail, history);
+  mountScorecards(detail.request).catch(() => {});
 }
 
 let picker = null;
@@ -91,6 +92,7 @@ function render({ request: r, messages, allowedNext, attachments, rating }, hist
         </dl>
       </section>
       ${isStaff ? staffPanel(r, allowedNext) : ''}
+      <section id="scorecard-panel" class="card hidden" aria-labelledby="scp-title"></section>
       <section class="card animate-fade-up [animation-delay:200ms]" aria-labelledby="hist-title">
         <h2 id="hist-title" class="text-lg">Activity history</h2>
         <ol class="relative mt-4 space-y-4 border-l-2 border-white/10 pl-5">${history.map(historyItem).join('')}</ol>
@@ -322,3 +324,47 @@ onLive('request', (d) => {
   load();
   if (Date.now() - activity.lastWrite > 3000) toast('This request was just updated', 'info');
 }, 400);
+
+// ---- Presentation scorecards linked to this request --------------------------------------
+async function mountScorecards(r) {
+  const panel = document.getElementById('scorecard-panel');
+  if (!panel) return;
+  const sc = await import('../components/scorecard.js');
+  const [{ rubric, milestones }, { scorecards }] = await Promise.all([sc.loadRubric(), api(`/tickets/${r.id}/scorecards`)]);
+  const canScore = user.role === 'admin';
+  if (!scorecards.length && !canScore) return;
+  panel.classList.remove('hidden');
+  panel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h2 id="scp-title" class="text-lg">Presentation scorecard</h2>
+      ${canScore ? `<button type="button" class="btn btn-primary btn-sm" data-sc-new>${icon('star', 'h-4 w-4')}Score</button>` : ''}</div>
+    <p class="mt-1 text-xs text-white/55">${isStaff ? 'Weekly rubric scores linked to this request.' : 'Your presentation scores linked to this request.'}</p>
+    <ul class="mt-3 space-y-3">${scorecards.length ? scorecards.map((s) => sc.cardHtml(s, rubric, { canEdit: canScore })).join('') : '<li class="text-sm text-white/55">No scorecards linked yet.</li>'}</ul>`;
+  const open = (existing) => {
+    const crit = existing ? ({ tdc: ['attendance', 'communication'], tech_champ: ['accountability', 'creativity_ownership', 'project_delivery', 'tech'] }[existing.evaluatorRole] || rubric.criteria.map((c) => c.key)) : rubric.criteria.map((c) => c.key);
+    const m = openModal(`<div class="p-6"><h2 class="text-xl">Presentation scorecard · ${esc(r.reference)}</h2>
+      <p class="mt-1 text-sm text-white/60">Click a score from 1 to 5 to see the exact rubric description for that level.</p>
+      <div class="mt-5">${sc.scoreFormHtml({ rubric, milestones, allowed: crit, existing })}</div></div>`, { wide: true });
+    const form = m.el.querySelector('[data-score-form]');
+    sc.wireScoreForm(form, { rubric, milestones });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = sc.readScoreForm(form);
+      const errs = sc.validateScoreForm(form, body);
+      if (!showFieldErrors(form, errs)) return;
+      const btn = form.querySelector('.btn-primary');
+      setBusy(btn, true, 'Saving…');
+      try {
+        if (existing) await api(`/scorecards/${existing.id}`, { method: 'PUT', body });
+        else await api(`/tickets/${r.id}/scorecard`, { method: 'POST', body });
+        m.close();
+        toast('Scorecard saved', 'success');
+        mountScorecards(r);
+      } catch (err) { setBusy(btn, false); showFieldErrors(form, err.details?.fields || {}); toast(err.message, 'error'); }
+    });
+  };
+  panel.querySelector('[data-sc-new]')?.addEventListener('click', () => open(null));
+  panel.querySelectorAll('[data-edit-card]').forEach((b) => b.addEventListener('click', () => open(scorecards.find((s) => s.id === Number(b.dataset.editCard)))));
+  panel.querySelectorAll('[data-card-history]').forEach((b) => b.addEventListener('click', async () => {
+    const { history: rows } = await api(`/scorecards/${b.dataset.cardHistory}/history`);
+    openModal(`<div class="p-6"><h2 class="text-xl">Scorecard history</h2><div class="mt-4">${sc.historyHtml(rows, rubric)}</div><div class="mt-5 flex justify-end"><button type="button" class="btn btn-ghost" data-close>Close</button></div></div>`);
+  }));
+}

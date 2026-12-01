@@ -49,6 +49,10 @@ Sign-offs are append-only and record the signer and their role. If a candidate i
 
 The Placement Specialist records a verified placement (host company, role, start date). Recording it makes the official Work Ready → Placed decision and stores the placement; the candidate's TDC is told. Placements are no longer "reported and confirmed" by a second person.
 
+### Presentation scorecards
+
+Presentations are graded on the CapaCiTi weekly rubric (1 to 5 per criterion, 30 points in total). The **TDC** scores the Candidate Manager criteria (Attendance, Communication); the **Tech Champ** scores the Tech Team criteria (Accountability, Creativity and Ownership, Project Delivery, Tech); an **admin** such as Shadley (Tech Delivery Manager) can score both, for example for a stream with no Tech Champ. Scorecards are tagged with the AI bootcamp sprint week (1–4) or the 6-month programme week (1–26), a presentation milestone and type, and deliverable links (GitHub, live demo, CV, LinkedIn, portfolio, one-page tech profile). The **Presentations** page shows, per presentation, who is scored, partly scored or pending. Candidates see their scores, trend, strengths and areas to improve on their dashboard; staff notes are hidden unless the evaluator shares them. Every create and update is audited.
+
 ## Permission matrix
 
 | Capability | Candidate | TDC | Tech Champ | Support | Admin | Placement Specialist | Host Company |
@@ -69,6 +73,8 @@ The Placement Specialist records a verified placement (host company, role, start
 | Leave feedback on a candidate | – | – | – | – | – | – | ✔ |
 | Read host feedback | – | – | – | – | ✔ | ✔ | Own |
 | See candidate email addresses | Own | ✔ | ✔ | ✔ | ✔ | ✔ | – |
+| Score presentations (weekly rubric) | – | Attendance, Communication (streams) | Accountability, Creativity & Ownership, Project Delivery, Tech (streams) | – | ✔ (all criteria) | – | – |
+| See presentation scorecards and the tracker | Own (read-only; notes only if shared) | Their streams | Their streams | All (view) | All | The pool (view) | – |
 | Programme reports | – | Their streams | – | – | ✔ | – | – |
 | Cohort feed | ✔ | ✔ | ✔ | ✔ (post) | ✔ (post) | – | – |
 | Manage users, roles, streams, categories | – | – | – | – | ✔ | – | – |

@@ -129,6 +129,21 @@ Stages: `enrolled` → `training` → `work_ready` → `placed` → `completed`.
 | GET / POST | `/stages/me/review` | Candidate | POST: optional `note` | Ask the stream's TDC and Tech Champ (or admins) for a stage review; emails them. `409 REVIEW_ALREADY_REQUESTED` if one is open. Any stage decision resolves it. |
 | GET | `/stages/placements` | Viewers | – | Recorded placements in scope |
 
+## Presentation scorecards (weekly rubric)
+
+The *CapaCiTi - Candidate Weekly Scorecard Rubrics*: six criteria scored 1 to 5. **Candidate Manager** (Attendance, Communication) is scored by the candidate's TDC; **Tech Team** (Accountability, Creativity and Ownership, Project Delivery, Tech) by the candidate's Tech Champ; admins may score both. Each scorecard belongs to a **track** (`bootcamp`: AI Bootcamp / Skill Accelerator sprint weeks 1–4; `programme`: the 6-month programme, weeks 1–26), may be tagged with a **presentation milestone** and **type**, and carries **evidence links** (HTTPS only). One scorecard per evaluator, candidate, track and week; a presentation's total combines the latest score per criterion (out of 30).
+
+| Method | Path | Access | Body / query | Response |
+|---|---|---|---|---|
+| GET | `/scorecards/rubric` | Signed in | – | `{ rubric, milestones }`: groups, criteria with verbatim level texts (Project Delivery 4 has none), tracks, presentation types, evidence kinds; the milestone catalogue |
+| GET | `/scorecards/tracker` | TDC, Tech Champ (their streams), admin, support (all, view), Placement Specialist (pool, view) | `track`, `week` and/or `milestone` | Per candidate: `status` (`pending`/`partial`/`completed`), Candidate Manager and Tech Team totals, score, evidence count, history and average; plus a summary |
+| POST | `/scorecards` | TDC, Tech Champ, admin | `candidateId`, `track`, `weekNumber` (or a `milestoneKey` that fixes it), optional `presentationType`, `presentationLabel`, `scores` (criterion → 1–5), `notes` (per criterion), `overallNote`, `evidence` (`[{ kind, url }]`), `notesVisible`, `ticketId` | `201 { scorecard }` with `totalScore`, `maxScore`, `percentageScore`. `SCORECARD_NOT_AUTHORISED` (403) for criteria outside your group or candidates outside your streams; `SCORECARD_EXISTS` (409) |
+| PUT | `/scorecards/:id` | Its evaluator, or an admin | Same fields (criteria stay within the original evaluator's group) | `{ scorecard }`; audited |
+| GET | `/scorecards/:id/history` | Staff who can see the candidate | – | Every create and update (who, role, when, scores) |
+| GET | `/candidates/:id/scorecards` | Candidate (own; staff notes only if shared), TDC/Tech Champ (streams), support, admin, Placement Specialist (pool). Hosts never | – | `{ scorecards, weeks, trend, insights, canScore, scorableCriteria, rubric, milestones }`. `insights` gives the average per criterion, strengths and areas to improve |
+| POST | `/tickets/:id/scorecard` | TDC, Tech Champ, admin (candidate in scope) | As `POST /scorecards` without `candidateId` | A scorecard linked to that request |
+| GET | `/tickets/:id/scorecards` | The request's candidate, or staff who can see the candidate | – | `{ ticket, scorecards }` |
+
 ## Career tools (`/career`)
 
 | Method | Path | Access | Body | Response |

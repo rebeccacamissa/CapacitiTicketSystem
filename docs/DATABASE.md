@@ -33,6 +33,10 @@ erDiagram
     users ||--o{ stage_signoffs : "signs off / is signed off"
     users ||--o| host_profiles : "host company"
     users ||--o{ host_feedback : "gives / receives feedback"
+    users ||--o{ presentation_scorecards : "scores / is scored"
+    presentation_milestones ||--o{ presentation_scorecards : "milestone"
+    requests ||--o{ presentation_scorecards : "linked ticket"
+    presentation_scorecards ||--o{ scorecard_audit : "history"
     users ||--o| candidate_portfolios : publishes
     users ||--o{ portfolio_items : "project links"
     users ||--o{ portfolio_files : "CV / project / certificate"
@@ -287,6 +291,7 @@ erDiagram
 | Candidate journey | `milestones`, `milestone_requirements`, `candidate_requirement_progress` | One roadmap node per stage, and its exit criteria (supporting evidence) |
 | Official stages | `programme_stages`, `candidate_stages`, `stage_decisions`, `stage_signoffs`, `staff_streams` | The 5 official stages, each candidate's current stage (no row = Enrolled), the append-only stage audit trail (with the decider's role and any admin override), the append-only Work Ready sign-offs, and which streams each TDC and Tech Champ covers |
 | Portfolio & placement | `candidate_portfolios`, `portfolio_items`, `portfolio_files`, `shortlists`, `interview_requests`, `placements`, `host_profiles`, `host_feedback` | Profile (and whether it is visible to employers), project links, uploaded CV/project/certificate files, each Placement Specialist's or host's private shortlist, interviews arranged by Placement Specialists, recorded placements, host company details and their feedback |
+| Presentation scorecards | `presentation_milestones`, `presentation_scorecards`, `scorecard_audit` | The milestone catalogue (AI bootcamp weeks 1–4 and 6-month programme checkpoints), weekly rubric scorecards (1–5 per criterion, track, week, type, evidence links, optional ticket), and their append-only history |
 | Workflow helpers | `review_requests` | Candidate-requested stage reviews (one open per candidate) |
 | Career tools | `cv_profiles`, `mock_interviews` | CV builder data; practice interviews with answers and feedback |
 | Files | `file_blobs` | Contents of every uploaded or generated file (`BYTEA`), keyed by a random stored name, so files survive redeploys |
@@ -333,6 +338,14 @@ The reason is required by a `CHECK` (3–1000 characters); rollbacks need 10+ ch
 **Migration of older databases.** On start-up, a database with the old five milestones (screening, onboarding, training, work_ready, placed) is re-keyed in place: screening + onboarding become *Enrolled*, partner matching and the agreement move to *Work Ready*'s exit criteria, and *Completed* is added. Verified progress is kept. Each existing candidate then gets an official stage from their evidence, recorded as a system `initial` decision ("Imported from verified requirement progress") so the trail explains it. 
 
 **Role rename (Journey Tracker).** On start-up, older databases are migrated in place: `facilitator` → `tdc`, `recruiter` → `placement_specialist`, `facilitator_streams` → `staff_streams`, `recruiter_shortlist` → `shortlists` (`recruiter_id` → `owner_id`), and `recruiter_id` → `specialist_id` on `interview_requests` and `placements`. The `users.role` CHECK allows `candidate`, `support`, `admin`, `tdc`, `tech_champ`, `placement_specialist` and `host_company`.
+
+**Triggers (presentation scorecards)**
+
+| Trigger | Rule |
+|---|---|
+| `trg_scorecard_guard` (BEFORE INSERT/UPDATE) | Sets `evaluator_role`. `SCORECARD_NOT_AUTHORISED`: only TDCs, Tech Champs (their streams) and admins score; only the evaluator or an admin may edit. `SCORECARD_CRITERION`: TDCs score Attendance and Communication, Tech Champs the four Tech Team criteria. `SCORECARD_SCORE` / `SCORECARD_SCORES`: whole numbers 1–5, at least one. Recomputes `total_score`, `max_score` and `percentage_score`. `SCORECARD_MILESTONE`: the milestone must match the track and week. `SCORECARD_TICKET`: a linked request must belong to the candidate. `SCORECARD_IMMUTABLE`: candidate, evaluator, track and week never change; `SCORECARD_ACTOR_REQUIRED`: updates record `updated_by`. |
+| `trg_scorecard_audit` (AFTER INSERT/UPDATE) | Writes every create and update to `scorecard_audit` (who, role, scores, total). |
+| `trg_scorecard_no_delete`, `trg_scorecard_audit_no_update`, `trg_scorecard_audit_no_delete` | Scorecards are kept; the history is append-only. |
 
 **Idempotency**
 - `UNIQUE (user_id, kind, ref)` on `xp_events` means XP can never be awarded twice for the same thing.

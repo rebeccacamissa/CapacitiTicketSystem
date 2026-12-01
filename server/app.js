@@ -51,6 +51,7 @@ function createApp() {
   app.use('/api/events', require('./realtime/realtime.routes'));
   app.use('/api', require('./modules/avatar/avatar.routes')); // public avatar renderer
   // people.routes first: it serves the public /api/meta/options before requiring auth.
+  app.use('/api', require('./modules/scorecards/scorecard.routes'));
   app.use('/api', require('./modules/people/people.routes'));
   app.use('/api', require('./modules/engage/engage.routes'));
   app.use('/api', notFoundHandler);

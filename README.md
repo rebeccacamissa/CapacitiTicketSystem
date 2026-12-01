@@ -30,6 +30,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | **Official stages & sign-offs** | Enrolled → In Training → Work Ready → Placed → Completed. The stream's TDC or Tech Champ approves In Training and Work Ready; **Work Ready needs a technical sign-off (Tech Champ) and a professional sign-off (TDC)**, which an admin can override alone in an emergency (logged). Placement Specialists (or the TDC) approve Placed and Completed. Only the TDC or an admin can roll back, with a reason. Every decision is in an append-only stage audit trail with the decider's role, enforced by database triggers |
 | **Portfolio documents & AI CV tailoring** | Secure CV / project / certificate uploads, portfolio cards on the candidate dashboard, and an optional, consent-based AI assistant (Google Gemini) that tailors a CV to a job without adding anything that isn't already true |
 | **Placement & host companies** | Placement Specialists work the cross-cohort Work Ready pool: talent search by skills, cohort and documents, interviews that candidates accept or decline, and recorded placements that make the official Placed decision. Host companies see only Work Ready candidates who chose to be visible (no contact details), keep a private shortlist and leave feedback; the Placement Specialist arranges interviews |
+| **Presentation scorecards** | The CapaCiTi weekly rubric (6 criteria, 1–5): TDCs score Candidate Manager criteria, Tech Champs the Tech Team criteria, admins both. Click a score to see the exact rubric text; tag the AI bootcamp sprint week or 6-month programme milestone, presentation type and evidence links; a presentation tracker (pending / partial / completed); candidates see their trend, strengths and areas to improve. Enforced and audited by database triggers |
 | **Coach workflow** | Coach dashboard with sign-offs owed; approval inbox for batch stage approvals with one shared note; candidate-requested reviews; evidence documents linked to checklist items; target days per stage with "past target" flags |
 | **Career tools** | Guided CV builder that produces a clean PDF; interview practice with an AI interviewer (or a question bank when AI is off); a "What's next" card on the roadmap |
 | **Reports & privacy** | Programme reports (time per stage, placement rate by stream and cohort, time to placement) with CSV exports; stage audit trail as CSV or PDF; POPIA tools: download my data, deletion requests handled by an admin, a privacy notice at first sign-in |
@@ -51,7 +52,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | Database | PostgreSQL (Neon in production via `DATABASE_URL`; embedded PGlite for local development and tests), with foreign keys, CHECK constraints, PL/pgSQL triggers, row locks and explicit transactions. Uploaded files are stored in the database. |
 | Security | `bcryptjs`, `jsonwebtoken`, `helmet`, `cookie-parser`, `dotenv` |
 | Avatars | DiceBear (Avataaars by Pablo Stanley; toonHead by Johan Melin, CC BY 4.0) |
-| Testing | Node's built-in test runner (60 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
+| Testing | Node's built-in test runner (71 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
 
 ## Quick start
 
@@ -69,7 +70,7 @@ npm start                   # builds the CSS, then serves http://localhost:3000
 | Candidate | **Rebecca Adams** `rebecca@capaciti.org.za` (supervisor Liyabona, tech champ Omphile, mentor Shadley). More candidates: `sipho@`, `zanele@`, `kagiso@`, `amahle@` at `example.com` | `Capaciti@2026` |
 | Talent Development Coach | **Liyabona**, Talent Development Coach (Supervisor): `liyabona@capaciti.org.za` | `Capaciti@2026` |
 | Tech Champ | **Omphile**, Software Lead Tech Champ & Tech Mentor: `omphile@capaciti.org.za` | `Capaciti@2026` |
-| Support | **Bradley**, IT Support Coordinator · **Eudene**, LAN & Desktop Support (FIT Team) · **Tarryn**, Scrum Master (`<name>@capaciti.org.za`) | `Capaciti@2026` |
+| Support / Manager | **Bradley**, IT Support Coordinator · **Eudene**, LAN & Desktop Support (FIT Team) · **Tarryn**, Scrum Master (`<name>@capaciti.org.za`) | `Capaciti@2026` |
 | Administrator | **Bianca**, Lead Talent Development Coach · **Shadley**, Tech Delivery Manager & Tech Mentor | `Capaciti@2026` |
 | Placement Specialist | **Ehrin**, Placement Specialist: `ehrin@capaciti.org.za` | `Capaciti@2026` |
 | Host Company | **Thandi Khumalo**, Talent Acquisition Lead, Ubuntu Analytics: `thandi@ubuntuanalytics.co.za` | `Capaciti@2026` |
@@ -93,9 +94,9 @@ The one-click demo buttons and the "Preview as" switcher use Rebecca, Liyabona, 
 |---|---|
 | [API documentation](docs/API.md) | Every endpoint with access rules, request and response formats, and error codes |
 | [Database design](docs/DATABASE.md) | ER diagram (Mermaid), table groups, constraints and the triggers behind the state machine |
-| [User roles](docs/USER-ROLES.md) | Candidate, Support/Manager and Administrator: permission matrix and walk-throughs |
+| [User roles](docs/USER-ROLES.md) | The seven roles (Candidate, Talent Development Coach, Tech Champ, Support / Manager, Administrator, Placement Specialist, Host Company): stage rights, sign-offs, presentation scorecards, permission matrix and walk-throughs |
 | [Testing evidence](docs/TESTING.md) | Automated test list and results, database enforcement demo, manual checks, bugs fixed |
-| [Screenshots](docs/SCREENSHOTS.md) | 20 annotated screens across all roles, themes, languages and mobile |
+| [Screenshots](docs/SCREENSHOTS.md) | 29 annotated screens across all seven roles, themes, languages and mobile |
 | [Deployment and GitHub](docs/DEPLOYMENT.md) | Render blueprint, Docker, environment variables, repository setup, submission checklist |
 | [Limitations and roadmap](docs/LIMITATIONS-AND-ROADMAP.md) | Known limitations and short-, medium- and long-term recommendations |
 

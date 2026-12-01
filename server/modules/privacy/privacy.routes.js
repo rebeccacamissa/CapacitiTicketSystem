@@ -48,6 +48,9 @@ async function collect(db, userId) {
     mockInterviews: await q('SELECT job_title, questions, answers, feedback, status, created_at FROM mock_interviews WHERE candidate_id = ?'),
     interviewRequests: await q('SELECT company, role_title, status, candidate_note, created_at, responded_at FROM interview_requests WHERE candidate_id = ?'),
     reviewRequests: await q('SELECT stage, note, status, created_at FROM review_requests WHERE candidate_id = ?'),
+    // Staff notes are included only where the evaluator shared them with the candidate.
+    weeklyScorecards: (await q('SELECT week_number, presentation_label, evaluator_role, scores_json, notes_visible, total_score, max_score, percentage_score, created_at, updated_at FROM presentation_scorecards WHERE candidate_id = ? ORDER BY week_number, id'))
+      .map(({ scores_json: s, notes_visible: nv, ...r }) => { const d = safeJson(s, {}); return { ...r, scores: d.scores || {}, ...(nv === 1 ? { notes: d.notes || {}, overallNote: d.overall || '' } : {}) }; }),
     xp: await q('SELECT kind, points, created_at FROM xp_events WHERE user_id = ?'),
     badges: await q('SELECT badge_key, awarded_at FROM user_badges WHERE user_id = ?'),
     deletionRequests: await q('SELECT reason, status, handled_note, created_at, handled_at FROM deletion_requests WHERE user_id = ?'),

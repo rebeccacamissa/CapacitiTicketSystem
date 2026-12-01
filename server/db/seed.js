@@ -234,6 +234,46 @@ async function main() {
   await db.run("INSERT INTO host_feedback (host_id, candidate_id, rating, feedback, created_at) VALUES (?, ?, 4, 'Impressive attendance analysis project. We would like to see more experience with dashboards in Power BI.', iso_shift('-3 hours'))", thandi.id, c2.id);
   await db.run("INSERT INTO shortlists (owner_id, candidate_id, note) VALUES (?, ?, 'Pitch to Ubuntu Analytics and Cape Cloud Co.')", ehrin.id, c2.id);
 
+  // ---- Presentation scorecards (weekly rubric), through the same triggers as live scoring ----
+  async function scorecard(cand, by, track, week, { milestone = null, type = 'sprint_demo', label = '', scores, notes = {}, overall = '', shared = false, evidence = [], daysAgo = 0 }) {
+    await db.run(`INSERT INTO presentation_scorecards (candidate_id, evaluator_id, evaluator_role, track, week_number, milestone_key, presentation_type,
+        presentation_label, scores_json, evidence_json, notes_visible, created_at, updated_at)
+      VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, iso_shift('-' || ? || ' days'), iso_shift('-' || ? || ' days'))`,
+    cand.id, by.id, track, week, milestone, type, label, JSON.stringify({ scores, notes, overall }), JSON.stringify(evidence), shared ? 1 : 0, daysAgo, daysAgo);
+  }
+  const cmScores = [[3, 2], [4, 3], [4, 3], [5, 4], [5, 4]];
+  const ttScores = [[2, 3, 3, 2], [3, 3, 3, 3], [3, 4, 3, 3], [4, 4, 4, 4], [4, 5, 4, 4]];
+  for (let w = 1; w <= 5; w += 1) {
+    const [attendance, communication] = cmScores[w - 1];
+    const [accountability, creativity_ownership, project_delivery, tech] = ttScores[w - 1];
+    const ms = w === 4 ? 'programme_m1' : 'programme_sprint';
+    const type = w === 4 ? 'progress_review' : 'sprint_demo';
+    await scorecard(c1, liyabona, 'programme', w, { milestone: ms, type, label: `Sprint ${w} demo`, scores: { attendance, communication }, overall: w === 5 ? 'Great energy in the Q&A this week.' : '', shared: w === 5, daysAgo: 60 - w * 7 });
+    await scorecard(c1, omphile, 'programme', w, { milestone: ms, type, label: `Sprint ${w} demo`, scores: { accountability, creativity_ownership, project_delivery, tech },
+      notes: w === 5 ? { creativity_ownership: 'Added keyboard shortcuts beyond the brief.' } : {}, overall: w === 5 ? 'Strong sprint. Next: write tests for the form validation.' : '', shared: w >= 4,
+      evidence: [{ kind: 'github', url: 'https://github.com/capaciti-demo/accessible-support-portal' }, ...(w >= 4 ? [{ kind: 'demo', url: 'https://accessible-portal.example.com' }] : [])], daysAgo: 60 - w * 7 });
+  }
+  // Week 6: the Tech Champ has scored; the TDC's section is still pending.
+  await scorecard(c1, omphile, 'programme', 6, { milestone: 'programme_sprint', label: 'Sprint 6 demo', scores: { accountability: 4, creativity_ownership: 4, project_delivery: 3, tech: 4 }, evidence: [{ kind: 'github', url: 'https://github.com/capaciti-demo/accessible-support-portal' }], daysAgo: 2 });
+  for (let w = 1; w <= 4; w += 1) {
+    await scorecard(c2, liyabona, 'programme', w, { label: `Sprint ${w} review`, scores: { attendance: 5, communication: 3 + (w > 2 ? 1 : 0) }, daysAgo: 100 - w * 7 });
+    await scorecard(c2, omphile, 'programme', w, { label: `Sprint ${w} review`, type: w === 3 ? 'technical_walkthrough' : 'sprint_demo', scores: { accountability: 4, creativity_ownership: 3 + (w > 1 ? 1 : 0), project_delivery: 4, tech: 4 + (w > 3 ? 1 : 0) }, evidence: [{ kind: 'github', url: 'https://github.com/capaciti-demo/attendance-analysis' }], daysAgo: 100 - w * 7 });
+  }
+  // Kagiso: the 1-Month AI Bootcamp sprint weeks (Tech Team scored by Omphile, Candidate Manager by Liyabona).
+  const bootcamp = [
+    [1, { accountability: 3, creativity_ownership: 3, project_delivery: 3, tech: 3 }, [{ kind: 'github', url: 'https://github.com/capaciti-demo/kagiso-chatbot' }]],
+    [2, { accountability: 3, creativity_ownership: 4, project_delivery: 3, tech: 4 }, [{ kind: 'github', url: 'https://github.com/capaciti-demo/kagiso-prompts' }]],
+    [3, { accountability: 4, creativity_ownership: 4, project_delivery: 4, tech: 4 }, [{ kind: 'github', url: 'https://github.com/capaciti-demo/kagiso-sentiment' }, { kind: 'documentation', url: 'https://kagiso-sentiment.example.com/report' }]],
+  ];
+  for (const [w, scores, evidence] of bootcamp) {
+    const type = w === 3 ? 'technical_walkthrough' : 'sprint_demo';
+    await scorecard(c4, omphile, 'bootcamp', w, { milestone: `bootcamp_w${w}`, type, scores, evidence, shared: true, overall: w === 3 ? 'Clear walkthrough of the sentiment model. Add a confusion matrix next time.' : '', daysAgo: 30 - w * 7 });
+    await scorecard(c4, liyabona, 'bootcamp', w, { milestone: `bootcamp_w${w}`, type, scores: { attendance: 5, communication: 3 + (w > 1 ? 1 : 0) }, daysAgo: 30 - w * 7 });
+  }
+  // Amahle (UX/UI Design has no Tech Champ yet): Shadley scores both groups as Tech Delivery Manager.
+  await scorecard(c5, shadley, 'bootcamp', 1, { milestone: 'bootcamp_w1', label: 'AI chatbot prototype', scores: { attendance: 4, communication: 4, accountability: 4, creativity_ownership: 5, project_delivery: 4, tech: 3 },
+    evidence: [{ kind: 'github', url: 'https://github.com/capaciti-demo/amahle-chatbot' }, { kind: 'portfolio', url: 'https://amahle.example.com' }], shared: true, overall: 'Lovely conversational design. Tighten the API error handling.', daysAgo: 6 });
+
   // ---- Engagement: XP, badges, ratings, feed -----------------------------------------
   for (const row of await db.all('SELECT candidate_id, requirement_id FROM candidate_requirement_progress')) await gamify.award(db, row.candidate_id, 'requirement', row.requirement_id);
   for (const d of await db.all("SELECT candidate_id, to_stage FROM stage_decisions WHERE direction = 'forward'")) await gamify.award(db, d.candidate_id, 'milestone', d.to_stage);

@@ -34,13 +34,13 @@ const NAV = {
   ],
   support: [
     ['Dashboard', [['/insights', 'Support dashboard', 'chart']]],
-    ['Work', [['/requests', 'Ticket queue', 'ticket'], ['/candidates', 'Candidates', 'users'], ['/stage-decisions', 'Stage approvals', 'flag']]],
+    ['Work', [['/requests', 'Ticket queue', 'ticket'], ['/candidates', 'Candidates', 'users'], ['/stage-decisions', 'Stage approvals', 'flag'], ['/scorecards', 'Presentations', 'star']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
   ],
   admin: [
     ['Dashboards', [['/admin', 'Control centre', 'shield'], ['/insights', 'Support analytics', 'chart']]],
-    ['Work', [['/requests', 'All requests', 'ticket'], ['/candidates', 'Candidates', 'users'], ['/stage-decisions', 'Stage decisions', 'flag']]],
+    ['Work', [['/requests', 'All requests', 'ticket'], ['/candidates', 'Candidates', 'users'], ['/stage-decisions', 'Stage decisions', 'flag'], ['/scorecards', 'Presentations', 'star']]],
     ['Insight', [['/reports', 'Programme reports', 'chart'], ['/interviews', 'Interview requests', 'calendar']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
@@ -56,14 +56,14 @@ const NAV = {
   ],
   tdc: [
     ['Dashboard', [['/coach', 'My streams', 'home']]],
-    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/candidates', 'Candidate evidence', 'users']]],
+    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/scorecards', 'Presentations', 'star'], ['/candidates', 'Candidate evidence', 'users']]],
     ['Insight', [['/reports', 'Stream reports', 'chart'], ['/interviews', 'Interview requests', 'calendar']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
   ],
   tech_champ: [
     ['Dashboard', [['/coach', 'My streams', 'home']]],
-    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/candidates', 'Candidate evidence', 'users']]],
+    ['Reviews', [['/stage-decisions', 'Sign-offs & approvals', 'flag'], ['/scorecards', 'Presentations', 'star'], ['/candidates', 'Candidate evidence', 'users']]],
     ['Insight', [['/interviews', 'Interview requests', 'calendar']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],

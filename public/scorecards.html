@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presentations · CAPACITI Journey Tracker</title>
+  <link rel="icon" href="/assets/logo-mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main id="main" class="opacity-0 space-y-6" data-title="Presentations" data-subtitle="Weekly scorecards" data-easy="Choose a presentation (bootcamp sprint week or programme week) to see who has been scored. Click Score to grade a candidate from 1 to 5 on each rubric criterion. Click History to see a candidate's progress.">
+    <section class="card" aria-labelledby="tr-title">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 id="tr-title" class="text-lg">Presentation tracker</h2>
+          <p id="tr-scope" class="text-sm text-white/55"></p></div>
+        <button type="button" id="tr-new" class="btn btn-primary btn-shine hidden">Score a presentation</button>
+      </div>
+      <form id="tr-filter" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[14rem_1fr_7rem_12rem]" novalidate>
+        <div><label class="field-label" for="tr-track">Track</label><select id="tr-track" name="track" class="field"></select></div>
+        <div><label class="field-label" for="tr-ms">Presentation milestone</label><select id="tr-ms" name="milestone" class="field"></select></div>
+        <div><label class="field-label" for="tr-week">Week</label><input id="tr-week" name="week" type="number" inputmode="numeric" min="1" max="26" value="1" class="field"></div>
+        <div><label class="field-label" for="tr-status">Show</label><select id="tr-status" name="status" class="field">
+          <option value="">Everyone</option><option value="pending">Pending</option><option value="partial">Partly scored</option><option value="completed">Completed</option></select></div>
+      </form>
+      <div id="tr-summary" class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite"></div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[52rem] text-left text-sm">
+          <caption class="sr-only">Candidates and their scorecard status for the selected presentation</caption>
+          <thead class="text-xs tracking-wider text-white/50 uppercase"><tr>
+            <th class="py-2 pr-3 font-medium">Candidate</th><th class="py-2 pr-3 font-medium">Candidate Manager</th><th class="py-2 pr-3 font-medium">Tech Team</th>
+            <th class="py-2 pr-3 font-medium">Score</th><th class="py-2 pr-3 font-medium">History</th><th class="py-2 font-medium"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="tr-rows" class="divide-y divide-white/10"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cand" class="card scroll-mt-28 space-y-5" aria-labelledby="cand-title">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 id="cand-title" class="text-lg">Candidate progress</h2><p class="text-sm text-white/55">Scores per presentation across the bootcamp and the 6-month programme.</p></div>
+        <div class="min-w-[16rem]"><label class="field-label" for="cand-pick">Candidate</label><select id="cand-pick" class="field"></select></div>
+      </div>
+      <div id="cand-body" class="space-y-5"></div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/scorecards.js"></script>
+</body>
+</html>
