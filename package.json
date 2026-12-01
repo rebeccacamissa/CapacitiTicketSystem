@@ -18,7 +18,7 @@
     "demo:illegal": "node --disable-warning=ExperimentalWarning scripts/demo-illegal-transition.js",
     "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
     "i18n": "node scripts/build-i18n.js",
-    "start:prod": "node --disable-warning=ExperimentalWarning server/db/seed.js && node --disable-warning=ExperimentalWarning server/server.js",
+    "start:prod": "node --disable-warning=ExperimentalWarning server/server.js --seed-if-empty",
     "test:report": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec tests/*.test.js",
     "evidence": "node scripts/capture-evidence.js",
     "db:copy-sqlite": "node --disable-warning=ExperimentalWarning scripts/sqlite-to-postgres.js"

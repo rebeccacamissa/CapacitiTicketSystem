@@ -19,6 +19,13 @@ One Node.js service serves **both** the frontend (the static files in `public/`)
 | Set (e.g. Neon) | Your Postgres server | **Yes**, on any plan, including Render's free plan |
 | Not set | Embedded Postgres (PGlite) in `PGLITE_DIR` | Only if that folder is on a persistent disk |
 
+
+### How the app starts in production
+
+`npm run start:prod` runs one process: the server **opens its port at once**, then connects to the database, applies the schema and, if the database is empty, loads the demo data. Until that is done, `/api/health` answers `503 {"status":"starting"}`, so Render detects the port immediately and only sends traffic once the app is ready (about 25 seconds on a laptop, longer on the free plan).
+
+In demo mode (`DEMO_MODE=true`) an existing database is also **synced to the documented demo team** on every start: Liyabona (Talent Development Coach), Omphile (Tech Champ), Bradley, Eudene and Tarryn (Support / Manager), Bianca and Shadley (Administrator), Ehrin (Placement Specialist), Thandi Khumalo (Host Company) and Rebecca Adams (Candidate). Missing accounts are added, roles and streams corrected, and demo accounts from earlier versions (Nomsa Dlamini, Naledi Sithole, Thabo Mokoena, Lerato Khumalo, Recruiter Demo and others) are deactivated, with their history kept. Open tickets held by someone who is no longer on the support team are reassigned to Tarryn through the audited workflow.
+
 ## Step 1: Create the database (Neon)
 
 1. Install the Neon CLI and sign in (this opens your browser): `npm i -g neon@latest`, then `neon login`.

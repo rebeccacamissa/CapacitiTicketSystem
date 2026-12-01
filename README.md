@@ -52,7 +52,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | Database | PostgreSQL (Neon in production via `DATABASE_URL`; embedded PGlite for local development and tests), with foreign keys, CHECK constraints, PL/pgSQL triggers, row locks and explicit transactions. Uploaded files are stored in the database. |
 | Security | `bcryptjs`, `jsonwebtoken`, `helmet`, `cookie-parser`, `dotenv` |
 | Avatars | DiceBear (Avataaars by Pablo Stanley; toonHead by Johan Melin, CC BY 4.0) |
-| Testing | Node's built-in test runner (71 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
+| Testing | Node's built-in test runner (72 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
 
 ## Quick start
 

@@ -6,7 +6,7 @@
 - **Framework:** Node's built-in test runner (`node:test` + `node:assert`). No extra test dependencies.
 - **Scope:** end-to-end API tests. Each run starts the real Express app on a random port against a fresh **in-memory PostgreSQL database (PGlite)**, then makes real HTTP calls with cookies.
 
-**Latest run: 71 passed, 0 failed** (21 core + 2 talent + 15 stages and roles + 17 features + 1 migration + 4 AI client + 11 scorecards). The full output is in [test-results.txt](test-results.txt). The full output is in [test-results.txt](test-results.txt).
+**Latest run: 72 passed, 0 failed** (21 core + 2 talent + 15 stages and roles + 17 features + 1 migration + 4 AI client + 11 scorecards + 1 demo team). The full output is in [test-results.txt](test-results.txt). The full output is in [test-results.txt](test-results.txt).
 
 | # | Test | What it proves |
 |---|---|---|
@@ -57,6 +57,8 @@
 **AI client tests** (`tests/ai.test.js`, 4) mock `fetch`, so no Gemini key is needed: the not-configured path, the structured Gemini request (system instruction, inline PDF, JSON schema), the one-time fallback to the lighter model on 429, and error mapping (invalid key, rejected input, safety block, cut-off output, unreadable JSON).
 
 **Presentation scorecard tests** (`tests/scorecards.test.js`, 11): the verbatim rubric and groups; the TDC scoring only Candidate Manager criteria with database-computed totals and no duplicates; the Tech Champ scoring Tech Team criteria on a ticket, within their streams; weekly totals out of 30 and the trend; candidates seeing their own scores read-only, without unshared notes (also in the POPIA export); support and Placement Specialist view rules and hosts blocked; edits by the evaluator or an admin only, with an append-only audit; raw SQL that breaks the rules rejected; milestone-linked bootcamp and programme scorecards with presentation types and HTTPS evidence links; the presentation tracker (pending, partial, completed, scoped by role); and the candidate breakdown (strengths, areas to improve).
+
+**Demo team test** (`tests/demo-sync.test.js`, 1): the seed creates exactly the documented people and roles; an older demo database (wrong roles, a deactivated host, old demo accounts, a ticket held by a non-support user) is synced back to them; and the demo sign-in buttons list exactly the seven documented accounts.
 
 **Migration test** (`tests/migration.test.js`, 1): a database with the old roles and tables (`facilitator`, `recruiter`, `facilitator_streams`, `recruiter_shortlist`, `recruiter_id`) is migrated in place on start-up, keeping its data, and the old role names are rejected afterwards.
 

@@ -34,7 +34,15 @@ function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+  // Readiness: the production server opens its port first and prepares the database in
+  // the background (so slow hosts don't time out waiting for the port). Until then the
+  // health check reports "starting" (503) and API calls ask the client to retry.
+  app.locals.ready = true;
+  app.get('/api/health', (req, res) => (app.locals.ready
+    ? res.json({ status: 'ok' })
+    : res.status(503).set('Retry-After', '10').json({ status: 'starting' })));
+  app.use('/api', (req, res, next) => (app.locals.ready ? next()
+    : res.status(503).set('Retry-After', '10').json({ error: { code: 'STARTING', message: 'The app is starting up. Please try again in a moment.' } })));
   app.use('/api/auth', require('./modules/auth/auth.routes'));
   app.use('/api/requests', require('./modules/requests/requests.routes'));
   app.use('/api/workflow', require('./modules/workflow/workflow.routes'));

@@ -35,12 +35,21 @@ async function main() {
 
   const { initDb } = require('./connection');
   const db = await initDb();
+  await seed(db);
+  await db.close();
+}
+
+/**
+ * Load the demo data into an empty database (no-op if there are users already).
+ * Used by `npm run db:seed` / `db:reset` and by the production server on start.
+ * Returns true if it seeded.
+ */
+async function seed(db) {
   const hash = bcrypt.hashSync(PASSWORD, 10);
 
   if ((await db.one('SELECT COUNT(*) n FROM users')).n > 0) {
     console.log('Database already has users — skipping seed. Use `npm run db:reset` to start fresh.');
-    await db.close();
-    return;
+    return false;
   }
 
   const { createRequest } = require('../modules/requests/requests.service');
@@ -311,7 +320,79 @@ async function main() {
   ]);
   console.log(`All demo passwords: ${PASSWORD}`);
   void c5; void c4;
-  await db.close();
+  return true;
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+/**
+ * The documented demo team (CAPACITI Journey Tracker roles). In demo mode the server
+ * syncs an existing database to it on start, so a database seeded by an older version
+ * shows the current people and roles (not old demo accounts).
+ */
+const DEMO_STREAMS = ['Software Development', 'Data Science & Analytics', 'Cybersecurity'];
+const DEMO_TEAM = [
+  { name: 'Liyabona', email: 'liyabona@capaciti.org.za', role: 'tdc', position: 'Talent Development Coach (Supervisor)', streams: DEMO_STREAMS },
+  { name: 'Bradley', email: 'bradley@capaciti.org.za', role: 'support', position: 'IT Support Coordinator' },
+  { name: 'Eudene', email: 'eudene@capaciti.org.za', role: 'support', position: 'LAN & Desktop Support (FIT Team)' },
+  { name: 'Omphile', email: 'omphile@capaciti.org.za', role: 'tech_champ', position: 'Software Lead Tech Champ & Tech Mentor', streams: DEMO_STREAMS },
+  { name: 'Tarryn', email: 'tarryn@capaciti.org.za', role: 'support', position: 'Scrum Master' },
+  { name: 'Bianca', email: 'bianca@capaciti.org.za', role: 'admin', position: 'Lead Talent Development Coach' },
+  { name: 'Shadley', email: 'shadley@capaciti.org.za', role: 'admin', position: 'Tech Delivery Manager & Tech Mentor' },
+  { name: 'Ehrin', email: 'ehrin@capaciti.org.za', role: 'placement_specialist', position: 'Placement Specialist' },
+  { name: 'Thandi Khumalo', email: 'thandi@ubuntuanalytics.co.za', role: 'host_company', position: 'Talent Acquisition Lead', company: 'Ubuntu Analytics' },
+];
+/** Demo accounts from earlier versions; deactivated by the sync (their history is kept). */
+const RETIRED_DEMO_EMAILS = ['admin@capaciti.org.za', 'aisha@capaciti.org.za', 'facilitator@capaciti.org.za', 'recruiter@capaciti.org.za', 'thabo@capaciti.org.za', 'lerato@example.com'];
+
+async function syncDemoTeam(db) {
+  const changes = [];
+  const hash = bcrypt.hashSync(PASSWORD, 10);
+  const { nextEmployeeId } = require('../modules/people/people.service');
+  await db.tx(async (t) => {
+    for (const m of DEMO_TEAM) {
+      let u = await t.one('SELECT id, role, is_active FROM users WHERE email = ?', m.email);
+      if (!u) {
+        const [first, ...rest] = m.name.split(' ');
+        const id = await t.insert('INSERT INTO users (full_name, first_name, surname, email, password_hash, role, privacy_ack_at) VALUES (?, ?, ?, ?, ?, ?, now_iso())',
+          m.name, first, rest.join(' '), m.email, hash, m.role);
+        await t.run('INSERT INTO staff_profiles (user_id, position, employee_id) VALUES (?, ?, ?)', id, m.position, m.role === 'host_company' ? null : await nextEmployeeId(t));
+        u = { id, role: m.role, is_active: 1 };
+        changes.push(`added ${m.name} (${m.role})`);
+      }
+      if (u.role !== m.role) {
+        await t.run('UPDATE users SET role = ? WHERE id = ?', m.role, u.id);
+        changes.push(`${m.name}: ${u.role} -> ${m.role}`);
+      }
+      if (!u.is_active) { await t.run('UPDATE users SET is_active = 1 WHERE id = ?', u.id); changes.push(`reactivated ${m.name}`); }
+      await t.run('UPDATE staff_profiles SET position = ? WHERE user_id = ?', m.position, u.id);
+      for (const st of m.streams || []) await t.run('INSERT INTO staff_streams (user_id, stream) VALUES (?, ?) ON CONFLICT DO NOTHING', u.id, st);
+      if (m.company) await t.run('INSERT INTO host_profiles (user_id, company) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET company = EXCLUDED.company', u.id, m.company);
+    }
+    if (!await t.one('SELECT 1 FROM users WHERE email = ?', 'rebecca@capaciti.org.za')) {
+      const id = await t.insert("INSERT INTO users (full_name, first_name, surname, email, password_hash, role, privacy_ack_at) VALUES ('Rebecca Adams', 'Rebecca', 'Adams', 'rebecca@capaciti.org.za', ?, 'candidate', now_iso())", hash);
+      await t.run("INSERT INTO candidate_profiles (user_id, cohort, stream, mentor, tech_champ, supervisor) VALUES (?, '2026 Cohort 1 · Cape Town', 'Software Development', 'Shadley', 'Omphile', 'Liyabona')", id);
+      changes.push('added Rebecca Adams (candidate)');
+    }
+    const retired = await t.all(`SELECT full_name FROM users WHERE is_active = 1 AND email IN (${RETIRED_DEMO_EMAILS.map(() => '?').join(',')})`, RETIRED_DEMO_EMAILS);
+    if (retired.length) {
+      await t.run(`UPDATE users SET is_active = 0 WHERE email IN (${RETIRED_DEMO_EMAILS.map(() => '?').join(',')})`, RETIRED_DEMO_EMAILS);
+      changes.push(`retired old demo accounts: ${retired.map((r) => r.full_name).join(', ')}`);
+    }
+  });
+  // Open tickets assigned to anyone who is no longer support/admin go to Tarryn (audited).
+  const wf = require('../modules/workflow/transition.service');
+  const tarryn = await db.one("SELECT id, role, full_name AS \"fullName\" FROM users WHERE email = 'tarryn@capaciti.org.za'");
+  const orphaned = await db.all(`SELECT r.id FROM requests r JOIN users u ON u.id = r.assigned_to
+    WHERE r.status NOT IN ('Resolved', 'Closed') AND (u.role NOT IN ('support', 'admin') OR u.is_active = 0)`);
+  for (const r of orphaned) {
+    try {
+      await wf.assignRequest(db, r.id, { assigneeId: tarryn.id, actor: tarryn, note: 'Reassigned: the previous assignee is no longer on the support team.' });
+      changes.push(`reassigned request ${r.id} to Tarryn`);
+    } catch (err) { console.warn(`[demo sync] could not reassign request ${r.id}: ${err.message}`); }
+  }
+  if (changes.length) console.log(`[demo sync] ${changes.join('; ')}`);
+  return changes;
+}
+
+module.exports = { seed, syncDemoTeam, DEMO_TEAM, RETIRED_DEMO_EMAILS };
+
+if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
