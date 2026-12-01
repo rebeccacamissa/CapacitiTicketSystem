@@ -1,12 +1,10 @@
 <p align="center"><img src="public/assets/logo-full.png" alt="CAPACITI, a division of UVU Africa" height="64"></p>
 
-<h1 align="center">CAPACITI Journey Tracker</h1>
-
 <p align="center">A secure, accessible, multilingual platform that tracks each CAPACITI candidate through five official stages (Enrolled → In Training → Work Ready → Placed → Completed), with Work Ready dual sign-off, an audited stage trail, a Work Ready talent pool for placement and host companies, and a support desk whose workflow is enforced by the database itself.</p>
 
 <p align="center">
-  <b>Live app:</b> <a href="https://YOUR-APP.onrender.com">https://YOUR-APP.onrender.com</a> ·
-  <b>API:</b> <a href="https://YOUR-APP.onrender.com/api/health">/api</a> ·
+  <b>Live app:</b> <a href="https://capacititicketsystem.onrender.com">capacititicketsystem.onrender.com</a> ·
+  <b>API:</b> <a href="https://capacititicketsystem.onrender.com/api/health">/api/health</a> ·
   <b>Repository:</b> <a href="https://github.com/rebeccacamissa/CapacitiTicketSystem">GitHub</a>
 </p>
 

@@ -204,7 +204,7 @@ function buildShell(user, demoMode) {
       <header class="sticky top-0 z-30 px-4 pt-3 sm:px-6">
         <div class="glass flex items-center gap-2 !rounded-2xl px-3 py-2.5 sm:gap-3 sm:px-4">
           <button type="button" id="open-drawer" class="rounded-xl p-2 text-white/80 hover:bg-white/10 lg:hidden" aria-label="${t('Open menu')}" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-[9rem] flex-1">
             <h1 class="truncate text-lg sm:text-xl">${esc(title)}</h1>
             <p class="hidden truncate text-xs text-white/50 sm:block"><span data-clock>${esc(subtitle)}</span>
               <span class="ml-2 inline-flex items-center gap-1 align-middle" data-live title="${t('Live updates')}"><span class="h-1.5 w-1.5 rounded-full bg-white/30" data-live-dot></span><span data-live-text>${t('Connecting')}</span></span></p>
@@ -213,7 +213,7 @@ function buildShell(user, demoMode) {
             ${icon('search', 'h-4 w-4')}<span>${t('Search')}</span><kbd class="ml-3 rounded-md border border-white/15 px-1.5 text-[0.65rem]">Ctrl K</kbd>
           </button>
           <button type="button" data-open-palette class="rounded-xl p-2.5 text-white/80 hover:bg-white/10 md:hidden" aria-label="${t('Search')}">${icon('search')}</button>` : ''}
-          ${demoMode ? `<div class="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 xl:flex" role="group" aria-label="Demo: view the app as another role">
+          ${demoMode ? `<div class="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 2xl:flex" role="group" aria-label="Demo: view the app as another role">
             <span class="flex items-center gap-1 px-2 text-[0.65rem] font-semibold tracking-wider text-white/45 uppercase">${icon('swap', 'h-3.5 w-3.5')}${t('Preview as')}</span>${demoBtns('rounded-lg px-2.5 py-1 text-xs font-semibold transition')}</div>` : ''}
           <div class="relative">
             <button type="button" id="lang-btn" class="flex items-center gap-1 rounded-xl p-2.5 text-white/80 transition hover:bg-white/10 hover:text-white" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="${t('Language')}: ${LANGS.find((l) => l.code === getLang()).native}">
@@ -233,7 +233,7 @@ function buildShell(user, demoMode) {
           </div>
           <a href="/profile" class="hidden sm:block" aria-label="${t('Your profile')}" data-top-avatar>${avatarHtml({ name: user.fullName, avatar: user.avatar, id: user.id }, 'h-10 w-10 text-sm', 'transition hover:scale-105')}</a>
         </div>
-        ${demoMode ? `<div class="mt-2 flex flex-wrap items-center justify-center gap-1 xl:hidden" role="group" aria-label="Demo: preview as role">${demoBtns('rounded-lg px-3 py-1 text-xs font-semibold border border-white/10 bg-white/5')}</div>` : ''}
+        ${demoMode ? `<div class="mt-2 flex flex-wrap items-center justify-center gap-1 2xl:hidden" role="group" aria-label="Demo: preview as role">${demoBtns('rounded-lg px-3 py-1 text-xs font-semibold border border-white/10 bg-white/5')}</div>` : ''}
         <div id="banner-slot"></div>
       </header>
       <div id="main-wrap" class="px-4 pt-6 pb-28 sm:px-6"></div>

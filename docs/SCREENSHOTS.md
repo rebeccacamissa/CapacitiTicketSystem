@@ -1,6 +1,6 @@
 # Screenshots
 
-Captured from the running application in Chrome at 1440 px wide, plus one mobile view at 390 px, using the seeded demo data.
+Captured from the running application in Chrome at 1440 px wide, plus one mobile view at 390 px, using the seeded demo data (CAPACITI Journey Tracker roles, December 2026).
 
 | # | Screen | Role |
 |---|---|---|
@@ -17,10 +17,16 @@ Captured from the running application in Chrome at 1440 px wide, plus one mobile
 | 11 | ![Support dashboard](screenshots/11-support-dashboard.png) **Support dashboard**: incoming queue, workload, 14-day trend, pipeline, breakdowns, CSAT, overdue | Support |
 | 12 | ![Candidates](screenshots/12-candidates-management.png) **Candidate management**: edit programme details, verify roadmap requirements | Support |
 | 13 | ![Control centre](screenshots/13-admin-control-centre.png) **Admin control centre**: user and role management, temporary passwords, categories | Admin |
-| 14 | ![DB probe](screenshots/14-db-enforcement-probe.png) **Workflow enforcement probe**: `409 DB_ILLEGAL_TRANSITION` raised by the SQLite trigger | Admin |
+| 14 | ![DB probe](screenshots/14-db-enforcement-probe.png) **Workflow enforcement probe**: `409 DB_ILLEGAL_TRANSITION` raised by the PostgreSQL trigger | Admin |
 | 15 | ![Cohort feed](screenshots/15-cohort-feed.png) **Cohort feed**: announcements, milestones, badges, birthdays, reactions | Candidate |
 | 16 | ![Requests list](screenshots/16-requests-list.png) **Requests list**: search, filters, sorting, pagination | Candidate |
 | 17 | ![Accessibility panel](screenshots/17-accessibility-panel.png) **Accessibility settings** | Any |
 | 18 | ![High contrast](screenshots/18-high-contrast.png) **High-contrast theme** | Any |
 | 19 | ![isiZulu](screenshots/19-isizulu-language.png) **isiZulu interface** | Any |
 | 20 | ![Mobile](screenshots/20-mobile.png) **Mobile layout** (390 px) | Candidate |
+| 21 | ![Coach dashboard](screenshots/21-coach-dashboard.png) **Coach dashboard** (TDC): streams, sign-offs owed, ready for review, candidates with sign-off status | Talent Development Coach |
+| 22 | ![Work Ready sign-offs](screenshots/22-work-ready-signoffs.png) **Work Ready sign-offs**: technical sign-off given by the Tech Champ, the TDC giving the professional sign-off | Talent Development Coach |
+| 23 | ![Emergency override](screenshots/23-admin-emergency-override.png) **Admin emergency override**: approve Work Ready without both sign-offs, with a required reason; flagged in the trail | Admin |
+| 24 | ![Stage audit trail](screenshots/24-stage-audit-trail.png) **Stage audit trail**: who decided, their role, emergency override flag, placement recorded by the Placement Specialist | Admin |
+| 25 | ![Talent overview](screenshots/25-placement-specialist-talent.png) **Talent overview**: the Work Ready pool, hidden profiles, placements, pending interviews and host feedback | Placement Specialist |
+| 26 | ![Host company view](screenshots/26-host-company-profile.png) **Host company view**: only visible Work Ready candidates, no contact details, shortlist and feedback | Host Company |
