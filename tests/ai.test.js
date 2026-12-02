@@ -1,4 +1,5 @@
 'use strict';
+require('./env');
 // The Gemini client, with fetch mocked: no real key or network needed.
 process.env.NODE_ENV = 'test';
 

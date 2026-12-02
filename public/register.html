@@ -33,7 +33,7 @@
             <div><label for="firstName" class="field-label">First name</label><input id="firstName" name="firstName" autocomplete="given-name" class="field" required maxlength="60"><p class="field-error" data-error-for="firstName"></p></div>
             <div><label for="surname" class="field-label">Surname</label><input id="surname" name="surname" autocomplete="family-name" class="field" required maxlength="60"><p class="field-error" data-error-for="surname"></p></div>
             <div><label for="dateOfBirth" class="field-label">Date of birth</label><input id="dateOfBirth" name="dateOfBirth" type="date" autocomplete="bday" class="field" required><p class="field-error" data-error-for="dateOfBirth"></p></div>
-            <div><label for="email" class="field-label">Email</label><input id="email" name="email" type="email" autocomplete="email" class="field" required><p class="field-error" data-error-for="email"></p></div>
+            <div><label for="email" class="field-label">CAPACITI email</label><input id="email" name="email" type="email" autocomplete="email" class="field" required placeholder="name.surname@capaciti.org.za" aria-describedby="email-hint"><p id="email-hint" class="mt-1 text-xs text-white/50">Use the email address CAPACITI gave you (ending in @capaciti.org.za). We'll send a link to confirm it.</p><p class="field-error" data-error-for="email"></p></div>
           </div>
           <fieldset>
             <legend class="field-label">Gender</legend>
@@ -71,9 +71,13 @@
         </section>
 
         <!-- Step 4 -->
-        <section data-step="3" class="space-y-5" hidden>
-          <header><h1 class="text-2xl">Design your avatar</h1><p class="text-sm text-white/60">Pick a style and make it yours. Cammy, your assistant, will wear it too.</p></header>
-          <div id="studio"></div>
+        <section data-step="3" class="space-y-5" hidden aria-live="polite">
+          <header><h1 class="text-2xl">Check your email</h1>
+            <p class="text-sm text-white/70">We sent a confirmation link to <strong id="sent-to"></strong>. Open it to activate your account, then sign in. The link expires in 48 hours.</p></header>
+          <p id="dev-link" class="hidden rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm"></p>
+          <p class="text-xs text-white/55">No email after a few minutes? Check your spam folder, or send a new link.</p>
+          <div class="flex flex-wrap gap-2"><button type="button" id="resend" class="btn btn-ghost">Send a new link</button><a href="/" class="btn btn-primary">Go to sign in</a></div>
+          <p class="text-xs text-white/45">After your first sign-in you can design your avatar in Profile &amp; avatar.</p>
         </section>
 
         <div class="mt-8 flex items-center justify-between gap-3">

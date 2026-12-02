@@ -1,4 +1,5 @@
 'use strict';
+require('./env');
 /**
  * End-to-end tests for: password reset, production (non-demo) mode, review requests,
  * batch stage approval, stagnation flags, evidence linking, interview requests,

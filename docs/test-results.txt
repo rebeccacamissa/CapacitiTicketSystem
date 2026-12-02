@@ -4,137 +4,156 @@
 [ai] Gemini gemini-flash-lite-latest returned 429: 
 [ai] Gemini gemini-flash-latest returned 403: 
 [ai] Gemini gemini-flash-latest returned 400: 
-✔ without GEMINI_API_KEY the AI reports itself as not configured (8.5275ms)
-✔ builds a structured Gemini request and parses the JSON answer (8.1405ms)
-✔ busy or out-of-quota main model falls back once to the lighter model (12.0045ms)
-✔ errors map to clear app errors (4.7517ms)
+✔ without GEMINI_API_KEY the AI reports itself as not configured (16.3599ms)
+✔ builds a structured Gemini request and parses the JSON answer (22.0685ms)
+✔ busy or out-of-quota main model falls back once to the lighter model (14.7607ms)
+✔ errors map to clear app errors (7.5686ms)
 Seed complete.
 
-┌─────────┬──────────────────┬────────────────────────┬────────────────────────────────┬─────────────────────────────────────────────┐
-│ (index) │ name             │ role                   │ email                          │ title                                       │
-├─────────┼──────────────────┼────────────────────────┼────────────────────────────────┼─────────────────────────────────────────────┤
-│ 0       │ 'Rebecca Adams'  │ 'candidate'            │ 'rebecca@capaciti.org.za'      │                                             │
-│ 1       │ 'Liyabona'       │ 'tdc'                  │ 'liyabona@capaciti.org.za'     │ 'Talent Development Coach (Supervisor)'     │
-│ 2       │ 'Bradley'        │ 'support'              │ 'bradley@capaciti.org.za'      │ 'IT Support Coordinator'                    │
-│ 3       │ 'Eudene'         │ 'support'              │ 'eudene@capaciti.org.za'       │ 'LAN & Desktop Support (FIT Team)'          │
-│ 4       │ 'Omphile'        │ 'tech_champ'           │ 'omphile@capaciti.org.za'      │ 'Software Lead Tech Champ & Tech Mentor'    │
-│ 5       │ 'Tarryn'         │ 'support'              │ 'tarryn@capaciti.org.za'       │ 'Scrum Master'                              │
-│ 6       │ 'Bianca'         │ 'admin'                │ 'bianca@capaciti.org.za'       │ 'Lead Talent Development Coach'             │
-│ 7       │ 'Shadley'        │ 'admin'                │ 'shadley@capaciti.org.za'      │ 'Tech Delivery Manager & Tech Mentor'       │
-│ 8       │ 'Ehrin'          │ 'placement_specialist' │ 'ehrin@capaciti.org.za'        │ 'Placement Specialist'                      │
-│ 9       │ 'Thandi Khumalo' │ 'host_company'         │ 'thandi@ubuntuanalytics.co.za' │ 'Talent Acquisition Lead, Ubuntu Analytics' │
-└─────────┴──────────────────┴────────────────────────┴────────────────────────────────┴─────────────────────────────────────────────┘
+┌─────────┬──────────────────┬────────────────────────┬─────────────────────────────────┬─────────────────────────────────────────────┐
+│ (index) │ name             │ role                   │ email                           │ title                                       │
+├─────────┼──────────────────┼────────────────────────┼─────────────────────────────────┼─────────────────────────────────────────────┤
+│ 0       │ 'Rebecca Adams'  │ 'candidate'            │ 'rebecca.adams@capaciti.org.za' │                                             │
+│ 1       │ 'Liyabona'       │ 'tdc'                  │ 'liyabona@capaciti.org.za'      │ 'Talent Development Coach (Supervisor)'     │
+│ 2       │ 'Bradley'        │ 'support'              │ 'bradley@capaciti.org.za'       │ 'IT Support Coordinator'                    │
+│ 3       │ 'Eudene'         │ 'support'              │ 'eudene@capaciti.org.za'        │ 'LAN & Desktop Support (FIT Team)'          │
+│ 4       │ 'Omphile'        │ 'tech_champ'           │ 'omphile@capaciti.org.za'       │ 'Software Lead Tech Champ & Tech Mentor'    │
+│ 5       │ 'Tarryn'         │ 'support'              │ 'tarryn@capaciti.org.za'        │ 'Scrum Master'                              │
+│ 6       │ 'Bianca'         │ 'admin'                │ 'bianca@capaciti.org.za'        │ 'Lead Talent Development Coach'             │
+│ 7       │ 'Shadley'        │ 'admin'                │ 'shadley@capaciti.org.za'       │ 'Tech Delivery Manager & Tech Mentor'       │
+│ 8       │ 'Ehrin'          │ 'placement_specialist' │ 'ehrin@capaciti.org.za'         │ 'Placement Specialist'                      │
+│ 9       │ 'Thandi Khumalo' │ 'host_company'         │ 'thandi@ubuntuanalytics.co.za'  │ 'Talent Acquisition Lead, Ubuntu Analytics' │
+└─────────┴──────────────────┴────────────────────────┴─────────────────────────────────┴─────────────────────────────────────────────┘
 All demo passwords: Capaciti@2026
 Database already has users — skipping seed. Use `npm run db:reset` to start fresh.
 [demo sync] Omphile: support -> tech_champ; Ehrin: support -> placement_specialist; reactivated Thandi Khumalo; retired old demo accounts: Naledi Sithole, Recruiter Demo, Lerato Khumalo; reassigned request 1 to Tarryn
-✔ demo data: the seed matches the documented roles, and an older demo database is synced to them (47828.593ms)
-✔ demo shortcuts are off unless DEMO_MODE=true (35935.2129ms)
-[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=4QRDNLATt1XPm_SWTG5na0ARKzFW_CUnjW_ZMUa89as
-[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=vRt9Rc-ZKJXxx7Nr8ZFfxRhZkGb5MShL0FUlI_wI52c
-[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=jpUQmBlvI2MEmDYgudX5mnR0ejpcyjuQNSrtcrgQlh8
-✔ password reset: no enumeration, single-use, expiring token (389.4264ms)
+✔ demo data: the seed matches the documented roles, and an older demo database is synced to them (49015.3161ms)
+✔ email policy: CAPACITI addresses for candidates and staff, company work addresses for recruiters (38597.5331ms)
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=lindiwe.mokoena@capaciti.org.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=DKRG13uWxuHff7FAsIUZAyZd0xfN2nRJiou2LBloaAc
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=lindiwe.mokoena@capaciti.org.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=KmyBFjzWURAwbGoB0odPkJ8DHHCZVa12FHD7Fko1LAo
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=lindiwe.mokoena@capaciti.org.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=pvRxpCUFAXfQsRGlhbZF9Qfmtt_OL0AWpzkv6idplOw
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=lindiwe.mokoena@capaciti.org.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=iNRA7UJc3k7a5pf0bCqmwYfCeEqjT4np70GIITlNlIg
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=lindiwe.mokoena@capaciti.org.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=-7cqMmZfcJHLixO9yvsK5C_Nez0K3hJanR1WdRgOIY0
+✔ candidate sign-up: CAPACITI address only, then the email must be confirmed before signing in (611.2236ms)
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=pieter@karoodata.co.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=pJGW_goDFNhwx2EWSzX3wj19fFUlndpzw3MABXzQ2n4
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=pieter@karoodata.co.za subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=IGxegkQCT7mPVU3i8uuHop0k8sgLcOEX_y7UPYT-VZo
+[email:company_request] (not sent: RESEND_API_KEY not set) to=bianca.admin@capaciti.org.za subject="Company access request: Karoo Data (Pty) Ltd" link=http://localhost:3000/company-requests
+[email:company_request] (not sent: RESEND_API_KEY not set) to=ehrin.ps@capaciti.org.za subject="Company access request: Karoo Data (Pty) Ltd" link=http://localhost:3000/company-requests
+[email:company_approved] (not sent: RESEND_API_KEY not set) to=pieter@karoodata.co.za subject="Your CAPACITI Journey Tracker access is approved" link=http://localhost:3000/
+[email:company_declined] (not sent: RESEND_API_KEY not set) to=pieter@karoodata.co.za subject="Your CAPACITI Journey Tracker access request"
+✔ recruitment company sign-up: work email, confirm, then Placement Specialist approval (1070.5393ms)
+✔ admins can only create or re-role accounts whose email suits the role; sign-in re-checks it (308.9687ms)
+✔ demo shortcuts are off unless DEMO_MODE=true (38754.102ms)
+[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=nmiihyUX-KuiiOq8M9-c626EMDyZMosIc6c78Zsp4Ew
+[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=yTw4B-Uiz3tUW-gUTI5GnRkZt4Ib_s8J7SyroEiQ9EI
+[email:password_reset] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Reset your CAPACITI password" link=http://localhost:3000/reset-password?token=H8N34sf_fxFHv_Yt2LsXKipqVPw1RB5OftaZoTuZ5NQ
+✔ password reset: no enumeration, single-use, expiring token (419.5729ms)
 [email:review_request] (not sent: RESEND_API_KEY not set) to=fac@t.test subject="Ann Candidate asked for a stage review" link=http://localhost:3000/stage-decisions?candidate=6
 [email:review_request] (not sent: RESEND_API_KEY not set) to=champ@t.test subject="Ann Candidate asked for a stage review" link=http://localhost:3000/stage-decisions?candidate=6
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="You've moved to In Training" link=http://localhost:3000/dashboard#roadmap
-✔ candidate-requested review alerts the TDC and Tech Champ; a decision resolves it (753.5099ms)
+✔ candidate-requested review alerts the TDC and Tech Champ; a decision resolves it (865.1557ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=ben@t.test subject="You've moved to In Training" link=http://localhost:3000/dashboard#roadmap
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=cat@t.test subject="You've moved to In Training" link=http://localhost:3000/dashboard#roadmap
-✔ batch approval: one shared note, per-candidate results, scope respected (650.1257ms)
-✔ candidates past their stage target are flagged (162.5089ms)
-✔ evidence linking: staff link a candidate document to a verified checklist item (584.5425ms)
+✔ batch approval: one shared note, per-candidate results, scope respected (573.3073ms)
+✔ candidates past their stage target are flagged (179.0241ms)
+✔ evidence linking: staff link a candidate document to a verified checklist item (560.4866ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="You've moved to Work Ready" link=http://localhost:3000/dashboard#roadmap
 [email:interview_request] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="Interview request from Acme Ltd" link=http://localhost:3000/dashboard#interviews
 [email:interview_response] (not sent: RESEND_API_KEY not set) to=rec@t.test subject="Ann Candidate accepted the interview with Acme Ltd" link=http://localhost:3000/interviews
-✔ interview requests: the Placement Specialist arranges them for Work Ready candidates (910.7783ms)
+✔ interview requests: the Placement Specialist arranges them for Work Ready candidates (840.5436ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=ann@t.test subject="You've moved to Placed" link=http://localhost:3000/dashboard#roadmap
 [email:placement] (not sent: RESEND_API_KEY not set) to=fac@t.test subject="Ann Candidate has been placed"
-✔ placement: the Placement Specialist records Placed, only from Work Ready (210.3828ms)
-✔ talent filters: skills, cohort, documents and stage sort (361.4484ms)
-✔ exports: shortlist and audit trail as CSV (formula-safe) and PDF (456.3848ms)
-✔ programme reports: stage times, placement rates, velocity, CSV (363.9289ms)
-✔ CV builder: validate, save and generate a PDF into documents (230.8479ms)
-✔ mock interview works without AI: question bank and self-review feedback (148.0888ms)
+✔ placement: the Placement Specialist records Placed, only from Work Ready (257.332ms)
+✔ talent filters: skills, cohort, documents and stage sort (468.1755ms)
+✔ exports: shortlist and audit trail as CSV (formula-safe) and PDF (425.8326ms)
+✔ programme reports: stage times, placement rates, velocity, CSV (413.7971ms)
+✔ CV builder: validate, save and generate a PDF into documents (213.5621ms)
+✔ mock interview works without AI: question bank and self-review feedback (131.1583ms)
 [email:privacy_request] (not sent: RESEND_API_KEY not set) to=admin@t.test subject="Account deletion request (POPIA)" link=http://localhost:3000/admin#privacy
 [email:privacy_request] (not sent: RESEND_API_KEY not set) to=admin2@t.test subject="Account deletion request (POPIA)" link=http://localhost:3000/admin#privacy
 [email:privacy_outcome] (not sent: RESEND_API_KEY not set) to=ben@t.test subject="Your CAPACITI account has been deleted"
-✔ POPIA: export my data, request deletion, admin anonymises (435.4968ms)
-✔ notifications are role-specific: candidates never get staff alerts (127.0231ms)
+✔ POPIA: export my data, request deletion, admin anonymises (402.9502ms)
+✔ notifications are role-specific: candidates never get staff alerts (142.3863ms)
 [email:accessibility_needs] (not sent: RESEND_API_KEY not set) to=admin@t.test subject="Cat Candidate updated their accessibility needs" link=http://localhost:3000/candidates?id=8
 [email:accessibility_needs] (not sent: RESEND_API_KEY not set) to=admin2@t.test subject="Cat Candidate updated their accessibility needs" link=http://localhost:3000/candidates?id=8
 [email:accessibility_needs] (not sent: RESEND_API_KEY not set) to=fac@t.test subject="Cat Candidate updated their accessibility needs" link=http://localhost:3000/candidates?id=8
-✔ accessibility needs are routed to the TDC and admins (227.1172ms)
-✔ offline CAPACITI CV template works without AI and puts job-relevant skills first (171.5386ms)
-✔ an existing database with the old roles and tables migrates to the Journey Tracker roles (27677.1967ms)
-✔ the rubric is served with the exact 1-5 descriptions and two evaluator groups (35799.9107ms)
-✔ TDC scores the Candidate Manager criteria; totals are computed by the database (325.2373ms)
-✔ Tech Champ scores the Tech Team criteria on a ticket; stream scope is enforced (417.9869ms)
-✔ weekly summary combines both groups out of 30, and the trend tracks progress (385.188ms)
-✔ candidates see their own scorecards read-only, without unshared staff notes (321.5927ms)
-✔ support views all, placement specialists only their pool, hosts never (153.7671ms)
-✔ edits: only the evaluator or an admin; every change is audited and the audit is append-only (404.5114ms)
-✔ the database rejects scorecards that bypass the rules (172.0157ms)
-✔ milestone-linked scorecards: bootcamp sprint weeks and programme checkpoints, types and evidence (430.9322ms)
-✔ presentation tracker: pending, partial and completed per presentation, scoped by role (194.8593ms)
-✔ candidate breakdown: average, trend, strengths and areas to improve (95.5878ms)
-✔ TDCs and Tech Champs see only their streams; Placement Specialists only the Work Ready pool; hosts nothing internal (38238.2731ms)
-✔ support can no longer approve stages; hosts and candidates never can (114.7589ms)
+✔ accessibility needs are routed to the TDC and admins (169.7055ms)
+✔ offline CAPACITI CV template works without AI and puts job-relevant skills first (155.3068ms)
+✔ an existing database with the old roles and tables migrates to the Journey Tracker roles (31762.6743ms)
+✔ the rubric is served with the exact 1-5 descriptions and two evaluator groups (39035.0189ms)
+✔ TDC scores the Candidate Manager criteria; totals are computed by the database (502.3335ms)
+✔ Tech Champ scores the Tech Team criteria on a ticket; stream scope is enforced (496.0228ms)
+✔ weekly summary combines both groups out of 30, and the trend tracks progress (342.4885ms)
+✔ candidates see their own scorecards read-only, without unshared staff notes (337.723ms)
+✔ support views all, placement specialists only their pool, hosts never (177.9764ms)
+✔ edits: only the evaluator or an admin; every change is audited and the audit is append-only (394.6615ms)
+✔ the database rejects scorecards that bypass the rules (111.8621ms)
+✔ milestone-linked scorecards: bootcamp sprint weeks and programme checkpoints, types and evidence (370.6435ms)
+✔ presentation tracker: pending, partial and completed per presentation, scoped by role (244.2283ms)
+✔ candidate breakdown: average, trend, strengths and areas to improve (69.6368ms)
+✔ TDCs and Tech Champs see only their streams; Placement Specialists only the Work Ready pool; hosts nothing internal (38770.4119ms)
+✔ support can no longer approve stages; hosts and candidates never can (169.6961ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=dev@t.test subject="You've moved to In Training" link=http://localhost:3000/dashboard#roadmap
-✔ forward decisions go one step at a time; same-stage decisions are blocked (439.5963ms)
+✔ forward decisions go one step at a time; same-stage decisions are blocked (588.2076ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=dev@t.test subject="You've moved to Work Ready" link=http://localhost:3000/dashboard#roadmap
-✔ Work Ready needs the technical (Tech Champ) and professional (TDC) sign-offs (689.0077ms)
+✔ Work Ready needs the technical (Tech Champ) and professional (TDC) sign-offs (790.056ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=dev@t.test subject="Your programme stage changed to In Training" link=http://localhost:3000/dashboard#roadmap
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=dev@t.test subject="You've moved to Work Ready" link=http://localhost:3000/dashboard#roadmap
-✔ rollbacks: the TDC (or an admin) with a written reason; sign-offs must then be given again (485.1112ms)
+✔ rollbacks: the TDC (or an admin) with a written reason; sign-offs must then be given again (612.1387ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=cloud@t.test subject="You've moved to In Training" link=http://localhost:3000/dashboard#roadmap
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=cloud@t.test subject="You've moved to Work Ready" link=http://localhost:3000/dashboard#roadmap
-✔ an admin can override the sign-offs alone in an emergency, and it is logged (523.7319ms)
+✔ an admin can override the sign-offs alone in an emergency, and it is logged (423.3854ms)
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=cloud@t.test subject="You've moved to Placed" link=http://localhost:3000/dashboard#roadmap
 [email:stage_decision] (not sent: RESEND_API_KEY not set) to=cloud@t.test subject="You've moved to Completed" link=http://localhost:3000/dashboard#roadmap
-✔ Placement Specialists work the Work Ready pool and record Placed; TDCs may also approve it (462.7394ms)
-✔ the database itself rejects stage changes that bypass the rules (185.8584ms)
-✔ stage audit trail: actor and role; scoped by stream, pool and candidate (331.8937ms)
-✔ pipeline counts candidates by stage and stream (118.5584ms)
-✔ portfolio files: real type checks and access rules (315.3991ms)
+✔ Placement Specialists work the Work Ready pool and record Placed; TDCs may also approve it (539.5597ms)
+✔ the database itself rejects stage changes that bypass the rules (161.7766ms)
+✔ stage audit trail: actor and role; scoped by stream, pool and candidate (293.3354ms)
+✔ pipeline counts candidates by stage and stream (112.0922ms)
+✔ portfolio files: real type checks and access rules (333.1596ms)
 [email:host_feedback] (not sent: RESEND_API_KEY not set) to=ps@t.test subject="Host feedback on Dev Candidate" link=http://localhost:3000/candidate-profiles?id=8
-✔ host companies: only visible Work Ready candidates, private shortlist, feedback, no contact details or interviews (688.0569ms)
-✔ AI CV tailoring needs consent and reports itself unavailable without a key (84.9344ms)
-✔ invented numbers in a tailored CV are flagged for the candidate to check (4.2819ms)
-✔ admins create TDCs, Tech Champs (with streams) and host company users (no employee ID) (171.3812ms)
-✔ Placement Specialists see the Work Ready pool; hosts only visible profiles; neither reaches ticket APIs (36791.2182ms)
-✔ candidates make their profile visible to employers; hosts read only the shared data (923.5036ms)
-✔ state machine rules (application layer) (36066.612ms)
-✔ registration always creates a candidate and rejects weak passwords (96.5977ms)
-✔ candidate creates request with REQ-YYYY-NNNN reference (229.3645ms)
-✔ candidates cannot see other candidates' requests (109.7486ms)
-✔ illegal transition Open → Closed is rejected with 409 (74.1685ms)
-✔ DB probe proves the trigger blocks illegal transitions independently (119.2428ms)
+✔ host companies: only visible Work Ready candidates, private shortlist, feedback, no contact details or interviews (658.5399ms)
+✔ AI CV tailoring needs consent and reports itself unavailable without a key (130.8069ms)
+✔ invented numbers in a tailored CV are flagged for the candidate to check (4.1726ms)
+✔ admins create TDCs, Tech Champs (with streams) and host company users (no employee ID) (186.2669ms)
+✔ Placement Specialists see the Work Ready pool; hosts only visible profiles; neither reaches ticket APIs (37766.7313ms)
+✔ candidates make their profile visible to employers; hosts read only the shared data (1069.0496ms)
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=k8IpdwPoXc-c8wGBOf0DU8XClg_xvsBYELNhk1pYxOA
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=S4b4MU_UpDUXIThj33iv6MbUbuYQRxfnuNFYeYd6kUg
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=c2@t.test subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=_3dLK5nWXjHd2HS7IqPAJcDb7wILvoP1VtWziwZi-Yk
+[email:verify_email] (not sent: RESEND_API_KEY not set) to=c2@t.test subject="Confirm your email for the CAPACITI Journey Tracker" link=http://localhost:3000/verify-email?token=0XuqUF58Pt9sZ4MlJNVc-Ay7hnQyyCRR4u8emfGoSHE
+✔ state machine rules (application layer) (38229.6409ms)
+✔ registration always creates a candidate and rejects weak passwords (76.7989ms)
+✔ candidate creates request with REQ-YYYY-NNNN reference (274.6063ms)
+✔ candidates cannot see other candidates' requests (119.6209ms)
+✔ illegal transition Open → Closed is rejected with 409 (57.8836ms)
+✔ DB probe proves the trigger blocks illegal transitions independently (105.5582ms)
 [email:ticket_status] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="REQ-2026-0001 is now In Progress" link=http://localhost:3000/request?id=1
 [email:ticket_status] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="REQ-2026-0001 is now Waiting for Candidate" link=http://localhost:3000/request?id=1
 [email:ticket_reply] (not sent: RESEND_API_KEY not set) to=support@t.test subject="New reply on REQ-2026-0001" link=http://localhost:3000/request?id=1
 [email:ticket_status] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="REQ-2026-0001 is now Resolved" link=http://localhost:3000/request?id=1
 [email:ticket_status] (not sent: RESEND_API_KEY not set) to=support@t.test subject="REQ-2026-0001 is now Closed" link=http://localhost:3000/request?id=1
-✔ full workflow with audit trail + candidate auto-transition on reply (951.1495ms)
+✔ full workflow with audit trail + candidate auto-transition on reply (814.83ms)
 [email:ticket_status] (not sent: RESEND_API_KEY not set) to=c1@t.test subject="REQ-2026-0002 is now Closed" link=http://localhost:3000/request?id=2
-✔ admin override is allowed, audited, and one-shot (239.358ms)
-✔ audit log is immutable (24.1358ms)
-✔ verified evidence marks a stage ready for review but never moves the official stage (1164.7623ms)
-✔ analytics summary is staff-only (169.8027ms)
-✔ admin creates staff with a temporary password that must be changed (454.7706ms)
-✔ support can update candidate programme details; candidates cannot (122.1668ms)
-✔ Cammy answers with personalised context (104.927ms)
-✔ new users get a plain gender-based avatar; designs are validated and locked items enforced (241.3183ms)
-✔ candidate rates a resolved request; attachments are type-checked and access controlled (384.1687ms)
-✔ cohort feed: staff announce, everyone reacts; search is scoped (326.211ms)
-✔ preferences and walkthrough completion persist (152.9539ms)
+✔ admin override is allowed, audited, and one-shot (226.8364ms)
+✔ audit log is immutable (19.4828ms)
+✔ verified evidence marks a stage ready for review but never moves the official stage (1095.1429ms)
+✔ analytics summary is staff-only (159.2769ms)
+✔ admin creates staff with a temporary password that must be changed (513.5304ms)
+✔ support can update candidate programme details; candidates cannot (92.6828ms)
+✔ Cammy answers with personalised context (107.5862ms)
+✔ new users get a plain gender-based avatar; designs are validated and locked items enforced (251.3524ms)
+✔ candidate rates a resolved request; attachments are type-checked and access controlled (338.8602ms)
+✔ cohort feed: staff announce, everyone reacts; search is scoped (257.135ms)
+✔ preferences and walkthrough completion persist (165.2876ms)
 [email:accessibility_needs] (not sent: RESEND_API_KEY not set) to=admin@t.test subject="Cand One updated their accessibility needs" link=http://localhost:3000/candidates?id=3
-✔ accessibility needs are private to the candidate and staff (198.9648ms)
-✔ language preference is saved and Cammy answers in that language (159.5466ms)
-✔ extended accessibility preferences validate (119.7336ms)
-ℹ tests 72
+✔ accessibility needs are private to the candidate and staff (157.3576ms)
+✔ language preference is saved and Cammy answers in that language (118.4037ms)
+✔ extended accessibility preferences validate (113.5561ms)
+ℹ tests 76
 ℹ suites 0
-ℹ pass 72
+ℹ pass 76
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 56550.3323
+ℹ duration_ms 58366.6762

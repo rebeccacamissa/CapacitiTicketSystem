@@ -1,4 +1,5 @@
 'use strict';
+require('./env');
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
 
@@ -40,8 +41,20 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}/api`;
   await call('admin', 'POST', '/auth/login', { email: 'admin@t.test', password: 'Passw0rd!' });
   await call('support', 'POST', '/auth/login', { email: 'support@t.test', password: 'Passw0rd!' });
-  await call('cand', 'POST', '/auth/register', { firstName: 'Cand', surname: 'One', dateOfBirth: '2001-05-05', gender: 'female', email: 'c1@t.test', password: 'Passw0rd1', cohort: 'C1', stream: 'Software Development' });
-  await call('cand2', 'POST', '/auth/register', { firstName: 'Cand', surname: 'Two', dateOfBirth: '2002-06-06', gender: 'male', email: 'c2@t.test', password: 'Passw0rd1' });
+  // Candidates self-register, confirm their email (link token), then sign in.
+  const auth = require('../server/modules/auth/auth.service');
+  for (const [who, body] of [
+    ['cand', { firstName: 'Cand', surname: 'One', dateOfBirth: '2001-05-05', gender: 'female', email: 'c1@t.test', password: 'Passw0rd1', cohort: 'C1', stream: 'Software Development' }],
+    ['cand2', { firstName: 'Cand', surname: 'Two', dateOfBirth: '2002-06-06', gender: 'male', email: 'c2@t.test', password: 'Passw0rd1' }],
+  ]) {
+    const reg = await call(who, 'POST', '/auth/register', body);
+    assert.equal(reg.status, 201);
+    assert.equal(reg.body.verificationRequired, true);
+    assert.equal((await call(who, 'POST', '/auth/login', { email: body.email, password: body.password })).body.error.code, 'EMAIL_NOT_VERIFIED');
+    const { token } = await auth.resendVerification(body.email);
+    assert.equal((await call(who, 'POST', '/auth/verify-email', { token })).status, 200);
+    assert.equal((await call(who, 'POST', '/auth/login', { email: body.email, password: body.password })).status, 200);
+  }
 });
 after(() => server.close());
 

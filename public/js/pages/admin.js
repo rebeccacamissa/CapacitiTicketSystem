@@ -222,7 +222,7 @@ document.getElementById('add-user').addEventListener('click', () => {
       <div class="mt-5 grid gap-4 sm:grid-cols-2">
         <div><label class="field-label" for="nu-first">First name</label><input id="nu-first" name="firstName" class="field" required><p class="field-error" data-error-for="firstName"></p></div>
         <div><label class="field-label" for="nu-sur">Surname</label><input id="nu-sur" name="surname" class="field" required><p class="field-error" data-error-for="surname"></p></div>
-        <div><label class="field-label" for="nu-email">Email</label><input id="nu-email" name="email" type="email" class="field" required><p class="field-error" data-error-for="email"></p></div>
+        <div><label class="field-label" for="nu-email">Email</label><input id="nu-email" name="email" type="email" class="field" required aria-describedby="nu-email-hint"><p id="nu-email-hint" class="mt-1 text-xs text-white/50"></p><p class="field-error" data-error-for="email"></p></div>
         <div><label class="field-label" for="nu-dob">Date of birth</label><input id="nu-dob" name="dateOfBirth" type="date" class="field"><p class="field-error" data-error-for="dateOfBirth"></p></div>
         <div class="sm:col-span-2"><label class="field-label" for="nu-gender">Gender <span class="font-normal text-white/50">(sets their starting avatar)</span></label>
           <select id="nu-gender" name="gender" class="field"><option value="prefer-not">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="non-binary">Non-binary</option></select></div>
@@ -248,12 +248,18 @@ document.getElementById('add-user').addEventListener('click', () => {
   const sync = () => {
     const staff = form.role.value !== 'candidate';
     const hostUser = form.role.value === 'host_company';
+    // CAPACITI address for candidates and staff; a company work address for host companies.
+    form.email.placeholder = hostUser ? 'name@company.co.za' : 'name.surname@capaciti.org.za';
+    document.getElementById('nu-email-hint').textContent = hostUser
+      ? 'Company work email (personal providers like Gmail are not accepted).'
+      : 'Must be a CAPACITI address (@capaciti.org.za).';
     form.querySelectorAll('[data-for="staff"]').forEach((el) => { el.hidden = !staff || (hostUser && el.querySelector('#nu-emp')); });
     form.querySelectorAll('[data-for="candidate"]').forEach((el) => { el.hidden = staff; });
     form.querySelectorAll('[data-for="host"]').forEach((el) => { el.hidden = !hostUser; });
     form.querySelectorAll('[data-for="streamed"]').forEach((el) => { el.hidden = !STREAMED.includes(form.role.value); });
   };
   form.addEventListener('change', sync);
+  sync();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const role = form.role.value;

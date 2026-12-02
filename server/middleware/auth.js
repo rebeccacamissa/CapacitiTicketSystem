@@ -47,9 +47,13 @@ async function authenticate(req, res, next) {
 
   let user;
   try {
-    user = await getDb().one('SELECT id, full_name, first_name, email, role, is_active, gender, avatar_config, preferences, tour_done, language, must_change_password, privacy_ack_at FROM users WHERE id = ?', payload.sub);
+    user = await getDb().one('SELECT id, full_name, first_name, email, role, is_active, gender, avatar_config, preferences, tour_done, language, must_change_password, privacy_ack_at, email_verified_at, approval_status, approval_note FROM users WHERE id = ?', payload.sub);
   } catch (err) { return next(err); }
   if (!user || !user.is_active) return next(unauthorized('Account not found or deactivated'));
+  // Same rules as sign-in (verified email, approved company, allowed email domain), so
+  // revoking access applies to existing sessions immediately. Loaded lazily (no cycle).
+  const blocked = require('../modules/auth/auth.service').accountGate(user);
+  if (blocked) return next(blocked);
 
   req.user = {
     id: user.id,

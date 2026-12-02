@@ -91,6 +91,7 @@ async function seed(db) {
   // A host company hiring contact (external partner: no CAPACITI employee ID).
   const thandi = await staff('Thandi Khumalo', 'thandi@ubuntuanalytics.co.za', 'host_company', 'Talent Acquisition Lead');
   await db.run('INSERT INTO host_profiles (user_id, company) VALUES (?, ?)', thandi.id, 'Ubuntu Analytics');
+  await db.run("UPDATE users SET approval_status = 'approved', approved_at = now_iso() WHERE id = ?", thandi.id);
   await db.run("INSERT INTO employee_id_counters (year, last_value) VALUES (?, ?) ON CONFLICT (year) DO UPDATE SET last_value = GREATEST(employee_id_counters.last_value, EXCLUDED.last_value)", new Date().getFullYear(), empSeq);
   // Liyabona (Talent Development Coach) and Omphile (Tech Champ) cover these streams:
   // professional and technical sign-offs, and stage approvals.
@@ -102,11 +103,11 @@ async function seed(db) {
   const admin = bianca;
 
   const team = { supervisor: 'Liyabona', techChamp: 'Omphile', mentor: 'Shadley' };
-  const c1 = await addUser('Rebecca Adams', 'rebecca@capaciti.org.za', 'candidate', dobIn(9, 2001), { cohort: '2026 Cohort 1 · Cape Town', stream: 'Software Development', ...team });
-  const c2 = await addUser('Sipho Ndlovu', 'sipho@example.com', 'candidate', dobIn(0, 2002), { cohort: '2026 Cohort 1 · Johannesburg', stream: 'Data Science & Analytics', ...team, gender: 'male', avatar: { v: 2, art: 'classic', look: 'tactical', skin: '614335', hair: 'shortFlat', hairColor: '2c1b18', hatColor: '4b5320', facialHair: 'beardLight', clothing: 'hoodie', clothesColor: '4b5320', graphic: 'skullOutline', accessory: 'wayfarers', accessoryColor: '151613', bg: 'camo' } });
-  const c3 = await addUser('Zanele Mthembu', 'zanele@example.com', 'candidate', dobIn(40, 2000), { cohort: '2026 Cohort 1 · Cape Town', stream: 'Cloud Engineering', supervisor: 'Bianca', techChamp: 'Eudene', mentor: 'Shadley', gender: 'female', avatar: { v: 2, art: 'classic', look: 'doll', skin: 'ae5d29', hair: 'dreads02', hairColor: '2c1b18', hatColor: '1d2951', facialHair: 'none', clothing: 'shirtScoopNeck', clothesColor: 'ec4899', graphic: 'diamond', accessory: 'wayfarers', accessoryColor: 'f1d1d1', bg: 'sunset' } });
-  const c4 = await addUser('Kagiso Molefe', 'kagiso@example.com', 'candidate', dobIn(4, 2003), { cohort: '2026 Cohort 2 · Remote', stream: 'Cybersecurity', supervisor: 'Liyabona', techChamp: 'Bradley', mentor: 'Bianca', gender: 'male' });
-  const c5 = await addUser('Amahle Zulu', 'amahle@example.com', 'candidate', '2001-11-30', { cohort: '2026 Cohort 2 · Cape Town', stream: 'UX/UI Design', supervisor: 'Bianca', techChamp: 'Omphile', mentor: 'Shadley', gender: 'female', avatar: { v: 2, art: 'classic', look: 'runway', skin: '614335', hair: 'fro', hairColor: '2c1b18', hatColor: '1d2951', facialHair: 'none', clothing: 'blazerAndShirt', clothesColor: 'f25251', graphic: 'diamond', accessory: 'round', accessoryColor: 'd4af37', bg: 'night' } });
+  const c1 = await addUser('Rebecca Adams', 'rebecca.adams@capaciti.org.za', 'candidate', dobIn(9, 2001), { cohort: '2026 Cohort 1 · Cape Town', stream: 'Software Development', ...team });
+  const c2 = await addUser('Sipho Ndlovu', 'sipho.ndlovu@capaciti.org.za', 'candidate', dobIn(0, 2002), { cohort: '2026 Cohort 1 · Johannesburg', stream: 'Data Science & Analytics', ...team, gender: 'male', avatar: { v: 2, art: 'classic', look: 'tactical', skin: '614335', hair: 'shortFlat', hairColor: '2c1b18', hatColor: '4b5320', facialHair: 'beardLight', clothing: 'hoodie', clothesColor: '4b5320', graphic: 'skullOutline', accessory: 'wayfarers', accessoryColor: '151613', bg: 'camo' } });
+  const c3 = await addUser('Zanele Mthembu', 'zanele.mthembu@capaciti.org.za', 'candidate', dobIn(40, 2000), { cohort: '2026 Cohort 1 · Cape Town', stream: 'Cloud Engineering', supervisor: 'Bianca', techChamp: 'Eudene', mentor: 'Shadley', gender: 'female', avatar: { v: 2, art: 'classic', look: 'doll', skin: 'ae5d29', hair: 'dreads02', hairColor: '2c1b18', hatColor: '1d2951', facialHair: 'none', clothing: 'shirtScoopNeck', clothesColor: 'ec4899', graphic: 'diamond', accessory: 'wayfarers', accessoryColor: 'f1d1d1', bg: 'sunset' } });
+  const c4 = await addUser('Kagiso Molefe', 'kagiso.molefe@capaciti.org.za', 'candidate', dobIn(4, 2003), { cohort: '2026 Cohort 2 · Remote', stream: 'Cybersecurity', supervisor: 'Liyabona', techChamp: 'Bradley', mentor: 'Bianca', gender: 'male' });
+  const c5 = await addUser('Amahle Zulu', 'amahle.zulu@capaciti.org.za', 'candidate', '2001-11-30', { cohort: '2026 Cohort 2 · Cape Town', stream: 'UX/UI Design', supervisor: 'Bianca', techChamp: 'Omphile', mentor: 'Shadley', gender: 'female', avatar: { v: 2, art: 'classic', look: 'runway', skin: '614335', hair: 'fro', hairColor: '2c1b18', hatColor: '1d2951', facialHair: 'none', clothing: 'blazerAndShirt', clothesColor: 'f25251', graphic: 'diamond', accessory: 'round', accessoryColor: 'd4af37', bg: 'night' } });
 
   // Realistic join dates for the demo candidates (stage decisions below are backdated too).
   for (const [c, d] of [[c1, 140], [c2, 120], [c3, 170], [c4, 45], [c5, 25]]) await db.run("UPDATE users SET created_at = iso_shift('-' || ? || ' days') WHERE id = ?", d, c.id);
@@ -228,7 +229,7 @@ async function seed(db) {
   const portfolio = require('../modules/portfolio/portfolio.service');
   const cv = await portfolio.saveGenerated(db, c2.id, {
     title: 'Sipho Ndlovu CV', ext: 'txt', mime: 'text/plain; charset=utf-8', source: 'upload',
-    buf: Buffer.from('SIPHO NDLOVU\nJohannesburg · sipho@example.com\n\nPROFILE\nData analyst in the CAPACITI Data Science & Analytics stream.\n\nSKILLS\n- Python, SQL, data visualisation\n\nPROJECTS\n- Cohort attendance analysis: explored attendance patterns and suggested practical interventions.\n', 'utf8'),
+    buf: Buffer.from('SIPHO NDLOVU\nJohannesburg · sipho.ndlovu@capaciti.org.za\n\nPROFILE\nData analyst in the CAPACITI Data Science & Analytics stream.\n\nSKILLS\n- Python, SQL, data visualisation\n\nPROJECTS\n- Cohort attendance analysis: explored attendance patterns and suggested practical interventions.\n', 'utf8'),
   });
   const cvReq = await db.one("SELECT mr.id FROM milestone_requirements mr JOIN milestones m ON m.id = mr.milestone_id WHERE m.key = 'work_ready' AND mr.sort_order = 1");
   await db.run('UPDATE candidate_requirement_progress SET file_id = ? WHERE candidate_id = ? AND requirement_id = ?', cv.id, c2.id, cvReq.id);
@@ -307,7 +308,7 @@ async function seed(db) {
 
   console.log('Seed complete.\n');
   console.table([
-    { name: 'Rebecca Adams', role: 'candidate', email: 'rebecca@capaciti.org.za' },
+    { name: 'Rebecca Adams', role: 'candidate', email: 'rebecca.adams@capaciti.org.za' },
     { name: 'Liyabona', role: 'tdc', title: 'Talent Development Coach (Supervisor)', email: 'liyabona@capaciti.org.za' },
     { name: 'Bradley', role: 'support', title: 'IT Support Coordinator', email: 'bradley@capaciti.org.za' },
     { name: 'Eudene', role: 'support', title: 'LAN & Desktop Support (FIT Team)', email: 'eudene@capaciti.org.za' },
@@ -340,6 +341,14 @@ const DEMO_TEAM = [
   { name: 'Ehrin', email: 'ehrin@capaciti.org.za', role: 'placement_specialist', position: 'Placement Specialist' },
   { name: 'Thandi Khumalo', email: 'thandi@ubuntuanalytics.co.za', role: 'host_company', position: 'Talent Acquisition Lead', company: 'Ubuntu Analytics' },
 ];
+/** Demo candidate addresses from earlier versions, renamed to CAPACITI addresses by the sync. */
+const RENAMED_DEMO_EMAILS = [
+  ['rebecca@capaciti.org.za', 'rebecca.adams@capaciti.org.za'],
+  ['sipho@example.com', 'sipho.ndlovu@capaciti.org.za'],
+  ['zanele@example.com', 'zanele.mthembu@capaciti.org.za'],
+  ['kagiso@example.com', 'kagiso.molefe@capaciti.org.za'],
+  ['amahle@example.com', 'amahle.zulu@capaciti.org.za'],
+];
 /** Demo accounts from earlier versions; deactivated by the sync (their history is kept). */
 const RETIRED_DEMO_EMAILS = ['admin@capaciti.org.za', 'aisha@capaciti.org.za', 'facilitator@capaciti.org.za', 'recruiter@capaciti.org.za', 'thabo@capaciti.org.za', 'lerato@example.com'];
 
@@ -348,6 +357,12 @@ async function syncDemoTeam(db) {
   const hash = bcrypt.hashSync(PASSWORD, 10);
   const { nextEmployeeId } = require('../modules/people/people.service');
   await db.tx(async (t) => {
+    // Older demo databases used other candidate addresses (example.com, first name only).
+    for (const [oldEmail, newEmail] of RENAMED_DEMO_EMAILS) {
+      if (await t.one('SELECT 1 FROM users WHERE email = ?', newEmail)) continue;
+      const { changes: n } = await t.run('UPDATE users SET email = ? WHERE email = ?', newEmail, oldEmail);
+      if (n) changes.push(`${oldEmail} -> ${newEmail}`);
+    }
     for (const m of DEMO_TEAM) {
       let u = await t.one('SELECT id, role, is_active FROM users WHERE email = ?', m.email);
       if (!u) {
@@ -366,9 +381,11 @@ async function syncDemoTeam(db) {
       await t.run('UPDATE staff_profiles SET position = ? WHERE user_id = ?', m.position, u.id);
       for (const st of m.streams || []) await t.run('INSERT INTO staff_streams (user_id, stream) VALUES (?, ?) ON CONFLICT DO NOTHING', u.id, st);
       if (m.company) await t.run('INSERT INTO host_profiles (user_id, company) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET company = EXCLUDED.company', u.id, m.company);
+      await t.run('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now_iso()) WHERE id = ?', u.id);
+      if (m.role === 'host_company') await t.run("UPDATE users SET approval_status = 'approved', approved_at = COALESCE(approved_at, now_iso()) WHERE id = ? AND approval_status IS DISTINCT FROM 'approved'", u.id);
     }
-    if (!await t.one('SELECT 1 FROM users WHERE email = ?', 'rebecca@capaciti.org.za')) {
-      const id = await t.insert("INSERT INTO users (full_name, first_name, surname, email, password_hash, role, privacy_ack_at) VALUES ('Rebecca Adams', 'Rebecca', 'Adams', 'rebecca@capaciti.org.za', ?, 'candidate', now_iso())", hash);
+    if (!await t.one('SELECT 1 FROM users WHERE email = ?', 'rebecca.adams@capaciti.org.za')) {
+      const id = await t.insert("INSERT INTO users (full_name, first_name, surname, email, password_hash, role, privacy_ack_at) VALUES ('Rebecca Adams', 'Rebecca', 'Adams', 'rebecca.adams@capaciti.org.za', ?, 'candidate', now_iso())", hash);
       await t.run("INSERT INTO candidate_profiles (user_id, cohort, stream, mentor, tech_champ, supervisor) VALUES (?, '2026 Cohort 1 · Cape Town', 'Software Development', 'Shadley', 'Omphile', 'Liyabona')", id);
       changes.push('added Rebecca Adams (candidate)');
     }
@@ -393,6 +410,6 @@ async function syncDemoTeam(db) {
   return changes;
 }
 
-module.exports = { seed, syncDemoTeam, DEMO_TEAM, RETIRED_DEMO_EMAILS };
+module.exports = { seed, syncDemoTeam, DEMO_TEAM, RETIRED_DEMO_EMAILS, RENAMED_DEMO_EMAILS };
 
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });

@@ -6,7 +6,7 @@ const { validate, EMAIL_RE, PASSWORD_RE, DOB_RULE, NAME_RULE } = require('../../
 const { authenticate, signToken, setAuthCookie, clearAuthCookie } = require('../../middleware/auth');
 const { rateLimit } = require('../../middleware/rateLimit');
 const { demoMode } = require('../../config/env');
-const { notFound } = require('../../utils/AppError');
+const { notFound, badRequest } = require('../../utils/AppError');
 const service = require('./auth.service');
 
 const router = express.Router();
@@ -33,9 +33,47 @@ router.post(
     supervisor: { type: 'string', max: 120 },
   }),
   async (req, res) => {
-    const user = await service.register(req.body);
-    setAuthCookie(res, signToken(user));
-    res.status(201).json({ user });
+    // Candidates confirm their CAPACITI address before they can sign in (no session yet).
+    const out = await service.register(req.body);
+    res.status(201).json({ verificationRequired: true, email: out.user.email, devVerifyUrl: out.devVerifyUrl });
+  }
+);
+
+/** External recruitment / host company sign-up: company work email, confirm, then approval. */
+router.post(
+  '/register-company',
+  authLimiter,
+  validate({
+    firstName: NAME_RULE('First name'),
+    surname: NAME_RULE('Surname'),
+    email: { type: 'string', required: true, max: 254, pattern: EMAIL_RE, patternMessage: 'Enter a valid email address', label: 'Work email' },
+    company: { type: 'string', required: true, min: 2, max: 120, label: 'Company name' },
+    position: { type: 'string', max: 80, label: 'Job title' },
+    password: PASSWORD,
+    agree: { type: 'bool', required: true, label: 'Agreement' },
+  }),
+  async (req, res) => {
+    if (!req.body.agree) throw badRequest('Please accept the terms to continue', { fields: { agree: 'Required' } });
+    const out = await service.registerHost(req.body);
+    res.status(201).json({ verificationRequired: true, approvalRequired: true, email: out.user.email, devVerifyUrl: out.devVerifyUrl });
+  }
+);
+
+router.post(
+  '/verify-email',
+  authLimiter,
+  validate({ token: { type: 'string', required: true, min: 20, max: 200, trim: false } }),
+  async (req, res) => res.json(await service.verifyEmail(req.body.token))
+);
+
+/** Always 202 with the same message (no account enumeration). */
+router.post(
+  '/resend-verification',
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }),
+  validate({ email: { type: 'string', required: true, max: 254, pattern: EMAIL_RE, patternMessage: 'Enter a valid email address', label: 'Email' } }),
+  async (req, res) => {
+    const out = await service.resendVerification(req.body.email);
+    res.status(202).json({ ok: true, message: 'If that account still needs confirming, we have sent a new link. It expires in 48 hours.', devVerifyUrl: out.devVerifyUrl });
   }
 );
 
@@ -97,7 +135,7 @@ router.post(
 
 // ---- Demo role switcher (DEMO_MODE=true, never in production) -------------------
 const DEMO_EMAILS = {
-  candidate: 'rebecca@capaciti.org.za',
+  candidate: 'rebecca.adams@capaciti.org.za',
   tdc: 'liyabona@capaciti.org.za',
   tech_champ: 'omphile@capaciti.org.za',
   placement_specialist: 'ehrin@capaciti.org.za',
@@ -119,6 +157,8 @@ router.post('/demo-login', validate({ role: { type: 'enum', required: true, valu
   if (!demoMode) throw notFound();
   const u = await getDb().one('SELECT * FROM users WHERE email = ? AND is_active = 1', DEMO_EMAILS[req.body.role]);
   if (!u) throw notFound('Demo account not found — run npm run db:reset');
+  const blocked = service.accountGate(u);
+  if (blocked) throw blocked;
   const user = service.publicUser(u);
   setAuthCookie(res, signToken(user));
   res.json({ user });

@@ -47,7 +47,14 @@ Every error looks like this:
 
 | Method | Path | Access | Body / query | Response |
 |---|---|---|---|---|
-| POST | `/auth/register` | Public | `firstName`, `surname`, `dateOfBirth` (`YYYY-MM-DD`, age 15–100), `gender` (`female`\|`male`\|`non-binary`\|`prefer-not`), `email`, `password` (8+ chars with upper-case, lower-case and a digit). Optional: `cohort`, `stream`, `mentor`, `techChamp`, `supervisor` | `201 { user }`. Always creates a **candidate** and sets the auth cookie. |
+| POST | `/auth/register` | Public (20 per 15 min) | `firstName`, `surname`, `dateOfBirth`, `gender`, `email` (**must be @capaciti.org.za**), `password`, optional programme fields | `201 { verificationRequired: true, email }`. Always creates a **candidate**. **No session yet:** the user must confirm the emailed link first. `400 EMAIL_DOMAIN_NOT_ALLOWED` for other addresses, `409 EMAIL_TAKEN`. |
+| POST | `/auth/register-company` | Public (20 per 15 min) | `firstName`, `surname`, `email` (company work address), `company`, optional `position`, `password`, `agree: true` | `201 { verificationRequired, approvalRequired, email }`. Creates a pending **host company** account. Rejects personal providers (Gmail, Yahoo, Outlook, SA ISP mailboxes...), throwaway inboxes and CAPACITI addresses (`EMAIL_DOMAIN_NOT_ALLOWED`), and domains with no mail server (`EMAIL_DOMAIN_INVALID`, DNS check). |
+| POST | `/auth/verify-email` | Public | `token` (from the emailed link) | `{ role, approvalStatus }`. Single use, expires after 48 hours (`400 VERIFY_TOKEN_INVALID`). For companies, Placement Specialists and admins are emailed to review. |
+| POST | `/auth/resend-verification` | Public (5 per 15 min) | `email` | Always `202` with the same message (no account enumeration); unconfirmed accounts get a new link and older links stop working. |
+
+In demo mode **without** an email service (`RESEND_API_KEY` unset), these responses also include `devVerifyUrl` so a demo can be completed on screen; never in production with email configured.
+
+**Sign-in rules** (checked on `POST /auth/login` and on every authenticated request, so access can be withdrawn immediately): `403 EMAIL_NOT_VERIFIED` (email not confirmed), `403 ACCOUNT_PENDING_APPROVAL` / `403 ACCOUNT_REJECTED` (companies), `403 EMAIL_DOMAIN_NOT_ALLOWED` (an account whose address doesn't suit its role, e.g. a staff account on Gmail), `403 ACCOUNT_DISABLED`.
 | POST | `/auth/login` | Public | `email`, `password` | `200 { user }` and sets the cookie. `user.mustChangePassword` tells the client to redirect. |
 | POST | `/auth/logout` | Any | – | `204` and clears the cookie. |
 | GET | `/auth/me` | Signed in | – | `{ user, demoMode }`. `user` includes `role`, `avatar`, `preferences`, `language`, `tourDone` and `mustChangePassword`. |
@@ -143,6 +150,17 @@ The *CapaCiTi - Candidate Weekly Scorecard Rubrics*: six criteria scored 1 to 5.
 | GET | `/candidates/:id/scorecards` | Candidate (own; staff notes only if shared), TDC/Tech Champ (streams), support, admin, Placement Specialist (pool). Hosts never | – | `{ scorecards, weeks, trend, insights, canScore, scorableCriteria, rubric, milestones }`. `insights` gives the average per criterion, strengths and areas to improve |
 | POST | `/tickets/:id/scorecard` | TDC, Tech Champ, admin (candidate in scope) | As `POST /scorecards` without `candidateId` | A scorecard linked to that request |
 | GET | `/tickets/:id/scorecards` | The request's candidate, or staff who can see the candidate | – | `{ ticket, scorecards }` |
+
+## Company access requests (`/companies`)
+
+Placement Specialists and admins approve recruitment / host companies after they confirm their work email.
+
+| Method | Path | Access | Body / query | Response |
+|---|---|---|---|---|
+| GET | `/companies/requests` | Placement Specialist, Admin | `status` = `pending` (default) \| `approved` \| `rejected` \| `all` | `{ requests: [{ id, fullName, email, domain, company, position, emailVerified, approvalStatus, approvalNote, decidedBy, decidedAt }], counts }` |
+| POST | `/companies/requests/:id` | Placement Specialist, Admin | `approve` (boolean), `note` (required to decline, shared with the applicant) | `{ request }`; the company is emailed. `409 EMAIL_NOT_VERIFIED` if it hasn't confirmed its email. Declining an approved company revokes access at once. |
+
+Admins can also create accounts directly (`POST /admin/users`): the email must suit the role (CAPACITI address for candidates and staff; company work address for host companies), and admin-created accounts are confirmed and approved.
 
 ## Career tools (`/career`)
 

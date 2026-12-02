@@ -41,6 +41,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | **Engagement** | XP, levels, 12 badges, a cohort feed with reactions, and birthday celebrations |
 | **Accessibility** | High contrast, 4 text sizes, dyslexia and low-vision fonts, spacing, colour-blind-safe colours, reading guide, read-aloud, voice input, easy-read mode, keyboard shortcuts, screen-reader announcements, and a private accessibility-needs profile |
 | **Languages** | English, isiZulu, isiXhosa, Afrikaans, Sepedi (translations awaiting native-speaker review) |
+| **Email rules & sign-up** | Candidates and CAPACITI staff must use `@capaciti.org.za` addresses; candidates confirm their email before first sign-in. Recruitment companies request access with a company work email (no Gmail/Yahoo/Outlook or throwaway inboxes; the domain must accept mail), confirm it, and are approved by a Placement Specialist |
 | **Security** | bcrypt, httpOnly SameSite=Strict JWT cookie, role checks on the server, temporary-password enforcement, rate limiting, parameterised SQL, Helmet CSP, sandboxed downloads |
 
 ## Tech stack
@@ -52,7 +53,7 @@ CAPACITI candidates raise support needs (connectivity, platform access, attendan
 | Database | PostgreSQL (Neon in production via `DATABASE_URL`; embedded PGlite for local development and tests), with foreign keys, CHECK constraints, PL/pgSQL triggers, row locks and explicit transactions. Uploaded files are stored in the database. |
 | Security | `bcryptjs`, `jsonwebtoken`, `helmet`, `cookie-parser`, `dotenv` |
 | Avatars | DiceBear (Avataaars by Pablo Stanley; toonHead by Johan Melin, CC BY 4.0) |
-| Testing | Node's built-in test runner (72 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
+| Testing | Node's built-in test runner (76 tests: end-to-end API tests on an in-memory Postgres database, plus AI client tests) |
 
 ## Quick start
 
@@ -67,7 +68,7 @@ npm start                   # builds the CSS, then serves http://localhost:3000
 
 | Role | Email | Password |
 |---|---|---|
-| Candidate | **Rebecca Adams** `rebecca@capaciti.org.za` (supervisor Liyabona, tech champ Omphile, mentor Shadley). More candidates: `sipho@`, `zanele@`, `kagiso@`, `amahle@` at `example.com` | `Capaciti@2026` |
+| Candidate | **Rebecca Adams** `rebecca.adams@capaciti.org.za` (supervisor Liyabona, tech champ Omphile, mentor Shadley). More candidates: `sipho.ndlovu@`, `zanele.mthembu@`, `kagiso.molefe@`, `amahle.zulu@` at `capaciti.org.za` | `Capaciti@2026` |
 | Talent Development Coach | **Liyabona**, Talent Development Coach (Supervisor): `liyabona@capaciti.org.za` | `Capaciti@2026` |
 | Tech Champ | **Omphile**, Software Lead Tech Champ & Tech Mentor: `omphile@capaciti.org.za` | `Capaciti@2026` |
 | Support / Manager | **Bradley**, IT Support Coordinator · **Eudene**, LAN & Desktop Support (FIT Team) · **Tarryn**, Scrum Master (`<name>@capaciti.org.za`) | `Capaciti@2026` |

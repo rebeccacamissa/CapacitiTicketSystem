@@ -41,13 +41,13 @@ const NAV = {
   admin: [
     ['Dashboards', [['/admin', 'Control centre', 'shield'], ['/insights', 'Support analytics', 'chart']]],
     ['Work', [['/requests', 'All requests', 'ticket'], ['/candidates', 'Candidates', 'users'], ['/stage-decisions', 'Stage decisions', 'flag'], ['/scorecards', 'Presentations', 'star']]],
-    ['Insight', [['/reports', 'Programme reports', 'chart'], ['/interviews', 'Interview requests', 'calendar']]],
+    ['Insight', [['/reports', 'Programme reports', 'chart'], ['/interviews', 'Interview requests', 'calendar'], ['/company-requests', 'Company requests', 'shield']]],
     ['Community', [['/feed', 'Cohort feed', 'megaphone']]],
     ['Me', [['/profile', 'Profile & avatar', 'user']]],
   ],
   placement_specialist: [
     ['Placement workspace', [['/talent', 'Overview', 'home'], ['/talent-board', 'Work Ready pool', 'search'], ['/candidate-profiles', 'Candidate profiles', 'users'], ['/portfolios', 'Portfolios', 'folder'], ['/shortlist', 'My shortlist', 'star'], ['/interviews', 'Interviews', 'calendar']]],
-    ['Placements', [['/stage-decisions', 'Placements & stages', 'flag']]],
+    ['Placements', [['/stage-decisions', 'Placements & stages', 'flag'], ['/company-requests', 'Company requests', 'shield']]],
     ['Me', [['/profile', 'Profile & privacy', 'user']]],
   ],
   host_company: [

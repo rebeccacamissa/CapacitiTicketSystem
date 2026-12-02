@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company requests · CAPACITI Journey Tracker</title>
+  <link rel="icon" href="/assets/logo-mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main id="main" class="opacity-0 space-y-6" data-title="Company requests" data-subtitle="Recruitment company access" data-easy="Recruitment companies ask for access with their work email. Approve a company once you know it is a genuine hiring partner, or decline with a short reason.">
+    <section class="card" aria-labelledby="cr-title">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 id="cr-title" class="text-lg">Recruitment company access requests</h2>
+          <p class="text-sm text-white/55">Companies sign up with a work email on their own domain and confirm it. Approved companies can see Work Ready candidates who chose to be visible (no contact details), keep a shortlist and leave feedback.</p></div>
+        <div><label for="cr-status" class="field-label">Show</label>
+          <select id="cr-status" class="field !w-auto">
+            <option value="pending">Waiting for a decision</option><option value="approved">Approved</option><option value="rejected">Declined</option><option value="all">All companies</option>
+          </select></div>
+      </div>
+      <p id="cr-counts" class="mt-3 text-sm text-white/65" aria-live="polite"></p>
+      <ul id="cr-list" class="mt-4 space-y-3" aria-live="polite"></ul>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/company-requests.js"></script>
+</body>
+</html>

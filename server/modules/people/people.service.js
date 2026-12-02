@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const { bcryptRounds } = require('../../config/env');
 const { avatarOf } = require('../avatar/catalog');
 const { conflict, notFound, badRequest } = require('../../utils/AppError');
+const { assertEmailAllowed } = require('../../utils/emailPolicy');
 
 // ---------------------------------------------------------------------------
 // Accounts
@@ -52,8 +53,15 @@ async function setStaffStreams(db, userId, streams) {
   return clean;
 }
 
+/**
+ * Create an account. The email must suit the role (CAPACITI address for candidates and
+ * staff; company work address for host companies). Options:
+ *   u.requireVerification  self sign-up: the user must click an emailed link first
+ *   u.approvalStatus       host companies: 'pending' (self sign-up) or 'approved' (admin)
+ */
 async function createUser(db, u) {
   const email = u.email.toLowerCase();
+  assertEmailAllowed(u.role, email);
   if (await db.one('SELECT 1 FROM users WHERE email = ?', email)) {
     throw conflict('EMAIL_TAKEN', 'An account with that email already exists');
   }
@@ -64,12 +72,15 @@ async function createUser(db, u) {
     throw conflict('EMPLOYEE_ID_TAKEN', 'That employee ID is already in use');
   }
   const hash = await bcrypt.hash(u.password, bcryptRounds);
+  const approval = u.role === 'host_company' ? (u.approvalStatus || 'approved') : null;
   return db.tx(async (t) => {
     const id = await t.insert(`
-      INSERT INTO users (full_name, first_name, surname, email, password_hash, role, date_of_birth, gender, must_change_password)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO users (full_name, first_name, surname, email, password_hash, role, date_of_birth, gender, must_change_password,
+        email_verified_at, approval_status, approved_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now_iso() END, ?::text, CASE WHEN ?::text = 'approved' THEN now_iso() END)
     `, `${u.firstName} ${u.surname}`, u.firstName, u.surname, email, hash, u.role,
-    u.dateOfBirth || null, u.gender || 'prefer-not', u.mustChangePassword ? 1 : 0);
+    u.dateOfBirth || null, u.gender || 'prefer-not', u.mustChangePassword ? 1 : 0,
+    !!u.requireVerification, approval, approval);
 
     if (u.role === 'candidate') {
       await t.run('INSERT INTO candidate_profiles (user_id, cohort, stream, mentor, tech_champ, supervisor, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -200,6 +211,12 @@ async function notifications(db, user) {
   for (const b of today) {
     if (b.id === user.id) items.push({ type: 'birthday-self', tone: 'celebrate', title: `Happy birthday, ${b.firstName}!`, tkey: 'Happy birthday, {name}!', body: 'The whole CAPACITI team is celebrating you today.', bkey: 'The whole CAPACITI team is celebrating you today.', vars: { name: b.firstName }, href: user.role === 'candidate' ? '/dashboard' : null });
     else if (b.role === 'candidate' && ['support', 'admin'].includes(user.role)) items.push({ type: 'birthday', tone: 'celebrate', title: `It's ${b.firstName}'s birthday today`, tkey: "It's {name}'s birthday today", vars: { name: b.firstName }, body: b.cohort ? `${b.cohort}${b.stream ? ` · ${b.stream}` : ''}` : 'Send them some love!', href: null });
+  }
+
+  // Company access requests with a confirmed work email, waiting for a decision.
+  if (['placement_specialist', 'admin'].includes(user.role)) {
+    const { n } = await db.one("SELECT COUNT(*) AS n FROM users WHERE role = 'host_company' AND approval_status = 'pending' AND email_verified_at IS NOT NULL AND is_active = 1");
+    if (Number(n)) items.push({ type: 'company_request', tone: 'info', title: `${n} company access request${Number(n) > 1 ? 's' : ''} to review`, tkey: 'Company access requests to review: {n}', vars: { n: Number(n) }, body: 'Recruitment companies waiting for approval.', bkey: 'Recruitment companies waiting for approval.', href: '/company-requests' });
   }
 
   if (user.role === 'placement_specialist') {

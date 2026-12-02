@@ -89,6 +89,8 @@ Without `DATABASE_URL`, mount a volume at `/data` so the embedded database persi
 | `GEMINI_API_KEY` | no | – | Enables AI CV tailoring and the AI mock interviewer (Google Gemini; free key from Google AI Studio) |
 | `GEMINI_MODEL` | no | `gemini-flash-latest` | Main Gemini model (Google's rolling alias, so retired versions don't break AI) |
 | `GEMINI_FALLBACK_MODEL` | no | `gemini-flash-lite-latest` | Retried once when the main model is busy, out of quota or unavailable |
+| `CAPACITI_EMAIL_DOMAINS` | no | `capaciti.org.za` | Email domain(s) candidates and staff must use (comma-separated) |
+| `EMAIL_DOMAIN_CHECK` | no | `dns` | `dns`: company sign-up checks the email domain has a mail server; `off` skips it (offline use) |
 | `ALLOW_DB_RESET` | no | – | Must be `true` for `npm run db:reset` to wipe a `DATABASE_URL` database |
 
 ## Moving existing SQLite data to Postgres

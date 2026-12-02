@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company access · CAPACITI Journey Tracker</title>
+  <link rel="icon" href="/assets/logo-mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div id="bg"></div>
+  <main id="main" class="flex min-h-screen items-center justify-center p-4 sm:p-8">
+    <div class="glass w-full max-w-2xl animate-fade-up">
+      <div class="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-5 sm:px-8">
+        <div id="brand"></div>
+        <a href="/" class="text-sm text-white/60 hover:text-white">Have an account? <span class="font-semibold text-salmon-50">Sign in</span></a>
+      </div>
+      <div id="form-alert" role="alert" class="mx-6 mt-5 hidden rounded-xl border border-salmon/40 bg-salmon/15 px-4 py-3 text-sm text-salmon-50 sm:mx-8"></div>
+
+      <form id="company-form" class="space-y-5 px-6 pt-6 pb-8 sm:px-8" novalidate>
+        <header>
+          <h1 class="text-2xl">Recruitment company access</h1>
+          <p class="mt-1 text-sm text-white/65">For hiring partners and recruitment agencies. Sign up with your <strong>company work email</strong>; personal addresses (Gmail, Yahoo, Outlook and similar) aren't accepted. We'll email you a link to confirm it, then the CAPACITI placement team reviews your request.</p>
+        </header>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label for="firstName" class="field-label">First name</label><input id="firstName" name="firstName" autocomplete="given-name" class="field" required maxlength="60"><p class="field-error" data-error-for="firstName"></p></div>
+          <div><label for="surname" class="field-label">Surname</label><input id="surname" name="surname" autocomplete="family-name" class="field" required maxlength="60"><p class="field-error" data-error-for="surname"></p></div>
+          <div class="sm:col-span-2"><label for="email" class="field-label">Work email</label>
+            <input id="email" name="email" type="email" autocomplete="email" class="field" required maxlength="254" placeholder="name@yourcompany.co.za" aria-describedby="email-hint">
+            <p id="email-hint" class="mt-1 text-xs text-white/50">Must be on your company's own domain, for example thandi@ubuntuanalytics.co.za.</p>
+            <p class="field-error" data-error-for="email"></p></div>
+          <div><label for="company" class="field-label">Company name</label><input id="company" name="company" autocomplete="organization" class="field" required maxlength="120"><p class="field-error" data-error-for="company"></p></div>
+          <div><label for="position" class="field-label">Job title <span class="font-normal text-white/50">(optional)</span></label><input id="position" name="position" autocomplete="organization-title" class="field" maxlength="80" placeholder="e.g. Talent Acquisition Lead"></div>
+          <div><label for="password" class="field-label">Password</label><input id="password" name="password" type="password" autocomplete="new-password" class="field" required aria-describedby="pw-hint"><p id="pw-hint" class="mt-1 text-xs text-white/50">8+ characters with upper-case, lower-case and a number.</p><p class="field-error" data-error-for="password"></p></div>
+          <div><label for="confirm" class="field-label">Confirm password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" class="field" required><p class="field-error" data-error-for="confirm"></p></div>
+        </div>
+        <div>
+          <label class="flex items-start gap-3 text-sm"><input type="checkbox" name="agree" class="mt-0.5 h-4 w-4 accent-salmon" required>
+            <span>I'm requesting access on behalf of this company. I'll use candidate information only to consider them for roles, keep it confidential, and won't share it outside my company (POPIA).</span></label>
+          <p class="field-error" data-error-for="agree"></p>
+        </div>
+        <div class="flex justify-end"><button class="btn btn-primary btn-shine">Request access</button></div>
+      </form>
+
+      <section id="sent" class="hidden space-y-4 px-6 pt-6 pb-8 sm:px-8" aria-live="polite">
+        <h1 class="text-2xl" tabindex="-1">Check your email</h1>
+        <p class="text-sm text-white/70">We sent a confirmation link to <strong id="sent-to"></strong>. Open it to confirm your work email. The CAPACITI placement team will then review your request and email you when it is approved.</p>
+        <p id="dev-link" class="hidden rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm"></p>
+        <ol class="space-y-1 text-sm text-white/70">
+          <li>1. Confirm your email (link expires in 48 hours).</li>
+          <li>2. A Placement Specialist reviews your company.</li>
+          <li>3. Sign in to view Work Ready candidates, shortlist them and leave feedback.</li>
+        </ol>
+        <div class="flex flex-wrap gap-2"><button type="button" id="resend" class="btn btn-ghost">Send a new link</button><a href="/" class="btn btn-primary">Back to sign in</a></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/pages/register-company.js"></script>
+</body>
+</html>

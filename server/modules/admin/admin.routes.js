@@ -11,6 +11,7 @@ const { validate, EMAIL_RE, DOB_RULE, NAME_RULE } = require('../../middleware/va
 const { bcryptRounds } = require('../../config/env');
 const { badRequest, notFound, conflict } = require('../../utils/AppError');
 const people = require('../people/people.service');
+const { assertEmailAllowed } = require('../../utils/emailPolicy');
 const { avatarOf } = require('../avatar/catalog');
 
 const router = express.Router();
@@ -23,7 +24,7 @@ const ROLES = ['candidate', 'support', 'admin', 'tdc', 'tech_champ', 'placement_
 router.get('/users', async (req, res) => {
   const users = (await getDb().all(`
     SELECT u.id, u.full_name, u.email, u.role, u.is_active, u.created_at, u.gender, u.avatar_config, u.must_change_password,
-      sp.position, sp.employee_id, cp.cohort, cp.stream, hp.company,
+      sp.position, sp.employee_id, cp.cohort, cp.stream, hp.company, u.email_verified_at, u.approval_status,
       (SELECT COUNT(*) FROM requests r WHERE r.assigned_to = u.id AND r.status NOT IN ('Resolved','Closed')) AS active_assigned,
       (SELECT COUNT(*) FROM requests r WHERE r.candidate_id = u.id) AS requests_raised
     FROM users u
@@ -126,6 +127,8 @@ router.patch(
     if (id === req.user.id && ((req.body.role && req.body.role !== 'admin') || req.body.isActive === false)) {
       throw badRequest('You cannot remove your own admin access');
     }
+    // The email must suit the new role (CAPACITI address for candidates and staff; company work address for host companies).
+    if (req.body.role && req.body.role !== user.role) assertEmailAllowed(req.body.role, user.email);
     const demotingStaff = user.role !== 'candidate' && (req.body.role === 'candidate' || req.body.isActive === false);
     if (demotingStaff) {
       const { n } = (await db.one("SELECT COUNT(*) n FROM requests WHERE assigned_to = ? AND status NOT IN ('Resolved','Closed')", id));
@@ -138,8 +141,11 @@ router.patch(
         else {
           await t.run('INSERT INTO staff_profiles (user_id) VALUES (?) ON CONFLICT DO NOTHING', id);
           const sp = await t.one('SELECT employee_id FROM staff_profiles WHERE user_id = ?', id);
-          if (!sp.employee_id) await t.run('UPDATE staff_profiles SET employee_id = ? WHERE user_id = ?', await people.nextEmployeeId(t), id);
+          if (!sp.employee_id && req.body.role !== 'host_company') await t.run('UPDATE staff_profiles SET employee_id = ? WHERE user_id = ?', await people.nextEmployeeId(t), id);
         }
+        // An admin making someone a host company vouches for them (approved).
+        await t.run("UPDATE users SET approval_status = CASE WHEN ?::text = 'host_company' THEN 'approved' END, approved_by = CASE WHEN ?::text = 'host_company' THEN ?::int END, approved_at = CASE WHEN ?::text = 'host_company' THEN now_iso() END WHERE id = ?",
+          req.body.role, req.body.role, req.user.id, req.body.role, id);
       }
       if (req.body.isActive !== undefined) (await t.run('UPDATE users SET is_active = ? WHERE id = ?', req.body.isActive ? 1 : 0, id));
     });

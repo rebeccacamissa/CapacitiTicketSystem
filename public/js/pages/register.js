@@ -1,7 +1,6 @@
 import { api } from '../api.js';
 import { showFieldErrors, setBusy, esc, toast, reduceMotion, attachTeamLists } from '../ui.js';
 import { brandHtml, backgroundHtml } from '../layout.js';
-import { createAvatarBuilder } from '../components/avatar-builder.js';
 
 document.getElementById('bg').outerHTML = backgroundHtml();
 document.getElementById('brand').innerHTML = brandHtml({ size: 'h-8' });
@@ -12,12 +11,12 @@ const sections = [...form.querySelectorAll('[data-step]')];
 const btnNext = document.getElementById('next');
 const btnBack = document.getElementById('back');
 const btnSkip = document.getElementById('skip');
-const LABELS = ['About you', 'Programme', 'Security', 'Avatar'];
+const LABELS = ['About you', 'Programme', 'Security', 'Confirm email'];
+const CAPACITI_EMAIL = /^[^\s@]+@capaciti\.org\.za$/i;
 const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,72}$/;
 let step = 0;
 let registered = false;
-let builderStarted = false;
-let newUser = null;
+let sentTo = '';
 
 // Options
 api('/meta/options').then((o) => {
@@ -46,19 +45,10 @@ function show(n) {
   to.hidden = false;
   if (!reduceMotion()) to.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
   btnBack.hidden = step === 0 || registered;
-  btnSkip.hidden = step !== 3;
-  btnNext.textContent = step === 2 ? 'Create account' : step === 3 ? 'Go to my dashboard' : 'Continue';
-  btnSkip.textContent = 'Keep the default';
-  to.querySelector('input,select')?.focus();
-  if (step === 3 && !builderStarted) {
-    builderStarted = true;
-    document.getElementById('reg-card').classList.replace('max-w-2xl', 'max-w-5xl');
-    createAvatarBuilder(document.getElementById('studio'), {
-      initial: newUser.avatar,
-      saveLabel: 'Save my avatar',
-      onSaved: () => { btnNext.textContent = 'Go to my dashboard'; },
-    });
-  }
+  btnSkip.hidden = true;
+  btnNext.hidden = step === 3;
+  btnNext.textContent = step === 2 ? 'Create account' : 'Continue';
+  (to.querySelector('input,select') || to.querySelector('h1'))?.focus();
 }
 
 form.password.addEventListener('input', () => {
@@ -77,6 +67,7 @@ function validateStep() {
     if (!form.dateOfBirth.value) e.dateOfBirth = 'Date of birth is required';
     else if (form.dateOfBirth.value > form.dateOfBirth.max) e.dateOfBirth = 'You must be at least 15 years old';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.value.trim())) e.email = 'Enter a valid email address';
+    else if (!CAPACITI_EMAIL.test(form.email.value.trim())) e.email = 'Use your CAPACITI email address (ending in @capaciti.org.za)';
     if (!form.gender.value) e.gender = 'Please choose an option';
   }
   if (step === 2) {
@@ -99,13 +90,16 @@ form.addEventListener('submit', async (ev) => {
     setBusy(btnNext, true, 'Creating account…');
     const v = (n) => form[n].value.trim() || undefined;
     try {
-      ({ user: newUser } = await api('/auth/register', { method: 'POST', body: {
+      const out = await api('/auth/register', { method: 'POST', body: {
         firstName: v('firstName'), surname: v('surname'), dateOfBirth: v('dateOfBirth'), gender: form.gender.value, email: v('email'), password: form.password.value,
         cohort: v('cohort'), stream: v('stream'), mentor: v('mentor'), techChamp: v('techChamp'), supervisor: v('supervisor'),
-      } }));
+      } });
       registered = true;
+      sentTo = out.email;
       setBusy(btnNext, false);
-      toast('Account created. Now design your avatar.', 'success');
+      document.getElementById('sent-to').textContent = out.email;
+      showDevLink(out.devVerifyUrl);
+      toast('Account created. Check your email to confirm it.', 'success');
       show(3);
     } catch (err) {
       setBusy(btnNext, false);
@@ -119,10 +113,24 @@ form.addEventListener('submit', async (ev) => {
     return;
   }
 
-  // step 3: finish (saving the avatar is optional, via the studio's own Save button)
-  location.href = '/dashboard';
+});
+
+/** Demo deployments without an email service show the confirmation link on screen. */
+function showDevLink(url) {
+  const box = document.getElementById('dev-link');
+  box.classList.toggle('hidden', !url);
+  if (url) box.innerHTML = `<strong>Demo mode:</strong> email sending isn't set up on this server, so here is your link: <a class="font-semibold text-salmon-50 underline" href="${esc(url)}">Confirm my email</a>`;
+}
+
+document.getElementById('resend').addEventListener('click', async (e) => {
+  setBusy(e.currentTarget, true, 'Sending…');
+  try {
+    const out = await api('/auth/resend-verification', { method: 'POST', body: { email: sentTo } });
+    toast(out.message, 'success');
+    showDevLink(out.devVerifyUrl);
+  } catch (err) { toast(err.message, 'error'); }
+  setBusy(e.currentTarget, false);
 });
 
 btnBack.addEventListener('click', () => show(step - 1));
-btnSkip.addEventListener('click', () => { location.href = '/dashboard'; });
 renderSteps();

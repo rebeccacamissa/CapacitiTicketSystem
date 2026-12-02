@@ -49,6 +49,7 @@ function createApp() {
   app.use('/api/analytics', require('./modules/analytics/analytics.routes'));
   app.use('/api/progress', require('./modules/progress/progress.routes'));
   app.use('/api/talent', require('./modules/talent/talent.routes'));
+  app.use('/api/companies', require('./modules/companies/companies.routes'));
   app.use('/api/stages', require('./modules/stages/stage.routes'));
   app.use('/api/portfolio', require('./modules/portfolio/portfolio.routes'));
   app.use('/api/career', require('./modules/career/career.routes'));

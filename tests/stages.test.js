@@ -1,4 +1,5 @@
 'use strict';
+require('./env');
 process.env.NODE_ENV = 'test';
 process.env.BCRYPT_ROUNDS = '4';
 process.env.GEMINI_API_KEY = ''; // empty (not deleted) so .env can't switch AI on during tests; // AI tailoring must degrade gracefully without a key
@@ -323,7 +324,7 @@ test('admins create TDCs, Tech Champs (with streams) and host company users (no 
   assert.equal(champ.status, 201);
   assert.deepEqual((await db.all('SELECT stream FROM staff_streams WHERE user_id = ?', champ.body.id)).map((r) => r.stream), ['Cloud Engineering']);
   assert.equal((await call('admin', 'POST', '/admin/users', { firstName: 'No', surname: 'Company', email: 'nocompany@t.test', role: 'host_company' })).status, 400);
-  const host = await call('admin', 'POST', '/admin/users', { firstName: 'Nia', surname: 'Host', email: 'nia@t.test', role: 'host_company', company: 'Gamma Group' });
+  const host = await call('admin', 'POST', '/admin/users', { firstName: 'Nia', surname: 'Host', email: 'nia@gamma-group.test', role: 'host_company', company: 'Gamma Group' });
   assert.equal(host.status, 201);
   const sp = await db.one('SELECT employee_id FROM staff_profiles WHERE user_id = ?', host.body.id);
   assert.equal(sp.employee_id, null);

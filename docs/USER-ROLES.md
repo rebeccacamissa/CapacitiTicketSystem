@@ -4,7 +4,7 @@ The CAPACITI Journey Tracker has seven roles, aligned with the Dev Nova research
 
 | Role (internal name) | Who | Home page | Demo account |
 |---|---|---|---|
-| **Candidate** (`candidate`) | A learner on a CAPACITI programme. Self-registers. | `/dashboard` | Rebecca Adams `rebecca@capaciti.org.za` |
+| **Candidate** (`candidate`) | A learner on a CAPACITI programme. Self-registers. | `/dashboard` | Rebecca Adams `rebecca.adams@capaciti.org.za` |
 | **Talent Development Coach** (`tdc`) | Owns candidates' professional development for one or more streams. | `/coach` | Liyabona `liyabona@capaciti.org.za` |
 | **Tech Champ** (`tech_champ`) | Owns candidates' technical readiness for one or more streams. | `/coach` | Omphile `omphile@capaciti.org.za` |
 | **Support / Manager** (`support`) | IT and programme support staff. Works the ticket queue. | `/insights` | Bradley `bradley@capaciti.org.za` (also Eudene, Tarryn) |
@@ -15,6 +15,13 @@ The CAPACITI Journey Tracker has seven roles, aligned with the Dev Nova research
 All demo passwords are `Capaciti@2026`. When demo mode is on, the **Preview as** switcher in the top bar and the one-click buttons on the sign-in page switch roles instantly.
 
 Staff accounts are created by an administrator with a temporary password that must be changed at first sign-in. TDCs and Tech Champs are assigned to **streams**; they only see candidates in those streams. Host company users are linked to a company name and get no CAPACITI employee ID.
+
+## Email addresses and sign-up
+
+- **Candidates and all CAPACITI staff** (TDC, Tech Champ, Support / Manager, Administrator, Placement Specialist) must use a **CAPACITI address** (`name.surname@capaciti.org.za`). Other addresses are refused at sign-up, when an admin creates or re-roles an account, and at sign-in.
+- **Candidates** can sign themselves up; they must **click the emailed link** to confirm the address before their first sign-in.
+- **Recruitment / host companies** request access at `/register-company` with their **company work email**. Personal providers (Gmail, Yahoo, Outlook, Hotmail, iCloud, South African ISP mailboxes and similar), throwaway inboxes and CAPACITI addresses are refused, and the email domain must exist and accept mail. They then **confirm the email** and a **Placement Specialist or admin approves** the company (Company requests page). Declining or revoking needs a reason, is emailed to the company, and ends their access immediately.
+- Staff accounts are still created by an admin with a temporary password (no self sign-up for staff).
 
 ## The five official stages
 
