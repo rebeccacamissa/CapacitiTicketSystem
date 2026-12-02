@@ -94,8 +94,14 @@ async function createPool(url) {
   const pgLib = require('pg');
   pgLib.types.setTypeParser(20, TYPE_PARSERS[20]);
   pgLib.types.setTypeParser(1700, TYPE_PARSERS[1700]);
-  const local = /localhost|127\.0\.0\.1/.test(url);
-  const pool = new pgLib.Pool({ connectionString: url, max: 10, ssl: local ? false : { rejectUnauthorized: false } });
+  // SSL for hosted databases (Neon, external Render URLs). Off for localhost and for
+  // private-network hostnames without a domain (e.g. Render's internal "dpg-...-a").
+  // DATABASE_SSL=true|false overrides.
+  let host = '';
+  try { host = new URL(url).hostname; } catch { /* unusual URL: keep defaults */ }
+  const privateHost = /^(localhost|127\.0\.0\.1)$/.test(host) || (host && !host.includes('.'));
+  const useSsl = process.env.DATABASE_SSL ? process.env.DATABASE_SSL === 'true' : !privateHost;
+  const pool = new pgLib.Pool({ connectionString: url, max: 5, ssl: useSsl ? { rejectUnauthorized: false } : false });
   pool.on('error', (err) => console.error('[db] idle client error', err.message));
   const db = wrap((text, values) => pool.query(text, values), {
     kind: 'postgres',
